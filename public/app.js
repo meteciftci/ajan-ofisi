@@ -667,7 +667,7 @@ function renderActivity() {
 function renderLimits() {
   const limits = state.limits;
   draw('limit-rows', limits, () => {
-    if (!limits) return [el('div', 'muted', 'ai-limits kaydı bulunamadı')];
+    if (!limits.providers.length) return [el('div', 'muted', limits.loading ? 'Okunuyor…' : 'Limit okunamadı (giriş yapıldı mı?)')];
     return limits.providers.map((p) => {
       const row = el('div', 'limit');
       row.append(el('span', `prov prov-${p.name}`, p.name));
@@ -686,13 +686,13 @@ function renderLimits() {
         const cap = el('span', 'cap');
         cap.append(el('span', '', label), el('b', '', stale ? '?' : `%${used}`));
         cell.append(cap, track);
-        cell.title = `Sıfırlanma: ${new Date(w.resetsAt).toLocaleString('tr-TR')}`;
+        cell.title = w.resetsAt ? `Sıfırlanma: ${new Date(w.resetsAt).toLocaleString('tr-TR')}` : 'Henüz kullanılmadı';
         row.append(cell);
       }
       return row;
     });
   });
-  $('limit-time').textContent = limits ? `güncellendi ${clock(limits.updatedAt)}` : '';
+  $('limit-time').textContent = limits.updatedAt ? `güncellendi ${clock(limits.updatedAt)}` : '';
 }
 
 let lastLogKey = '';

@@ -1,10 +1,10 @@
 // Ajan Ofisi kurulumu (macOS, Linux, Windows): bağımlılıklar ve `ofisi-baslat` komutu.
 // Çalıştırma: ./kur.sh  (Windows: kur.cmd)
 import { execSync, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { yazdir } from './kontrol.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WIN = process.platform === 'win32';
@@ -41,14 +41,12 @@ const onPath = binDir && (process.env.PATH ?? process.env.Path ?? '').split(path
 
 const warnings = [];
 if (binDir && !onPath) warnings.push(`Komut klasörü PATH'te değil, ekle: ${binDir}`);
-if (!output('git --version')) warnings.push('git bulunamadı: Git kutusu boş kalır. https://git-scm.com');
-if (!output('claude --version') && !existsSync(path.join(homedir(), '.local', 'bin', WIN ? 'claude.exe' : 'claude'))) {
-  warnings.push('Claude Code bulunamadı. Kur ve giriş yap (claude auth login): https://code.claude.com/docs');
-}
-
 console.log('\n✔ Kurulum tamam.');
 for (const w of warnings) console.log(`  ! ${w}`);
+
+step('Uygulamalar ve girişler kontrol ediliyor');
+yazdir();
 console.log(`
 Başlatmak için herhangi bir terminalde:  ofisi-baslat
-Claude'a ilk kez giriş için:             claude auth login
+Kontrolü yeniden çalıştırmak için:       ofisi-baslat kontrol
 Bu klasörü taşırsan kurulumu yeniden çalıştır. Kaldırmak için: npm unlink -g ajan-ofisi`);

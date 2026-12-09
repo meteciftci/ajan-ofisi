@@ -4,7 +4,7 @@ Bu bilgisayarda çalışan yönetim arayüzü: proje seç, lead başlat, alt aja
 
 ## Kurulum (başka bir bilgisayarda)
 
-Gerekenler: Node.js 20+, git, Claude Code (abonelikle `claude auth login`). Bu klasörü bilgisayara kopyala ya da klonla, sonra:
+Gerekenler: Node.js 20+ ve Claude Code (abonelikle `claude auth login`). İsteğe bağlı: git, Codex, Antigravity (`agy`) ve sidekicks eklentisi. Kurulum hangilerinin kurulu ve giriş yapılmış olduğunu listeler, eksikler için komutu yazar; kendisi kurmaz ve giriş yapmaz. Aynı listeyi sonradan `ofisi-baslat kontrol` verir. Bu klasörü bilgisayara kopyala ya da klonla, sonra:
 
 - macOS / Linux: `./kur.sh`
 - Windows: `kur.cmd` (çift tıklanabilir)
@@ -24,7 +24,7 @@ Eski bir oturuma tıklamak yalnız konuşmayı gösterir; sürdürmek için "Dev
 ## Bilinmesi gerekenler
 
 - Lead, projenin ve kullanıcının Claude ayarlarıyla çalışır; izin isteyen araçlar ekrana düşer.
-- Limitler `ai-limits` eklentisinin kaydından, Codex/agy odaları `.sidekicks-runs` klasöründen okunur.
+- Kullanım limitleri 5 dakikada bir her aracın kendisinden okunur (Claude: Agent SDK'nın deneysel kullanım sorgusu, Codex: `codex app-server`, Gemini: `agy -p /usage`); model çağrılmaz, eklenti gerekmez. Kurulu olmayan araç görünmez.
 - Konuşma kaydı `data/` altında tutulur (Git dışı). Sunucu kapanırsa çalışan ajanlar durur.
 - Ofis 3D'dir (Three.js): ajanlar kedi olarak görünür; sürükle her yöne döndürür, tekerlek yakınlaştırır. Kediye tıklayınca yüz yüze görünüme geçilir ve kartı açılır (onay ver/reddet, raporu oku); Esc ofise döndürür. İşi biten kedi molaya çıkar: kahve, telefon, kitap, konsol oyunu, uyku, tırmalama ya da sadece sıkılma. Bazen molayı kendi masasında yapar; müdür de seni beklerken masasında oyalanır. Arayüzde lead'e "Müdür" denir: "Müdür işe al" oturum açar, "Müdürü kov" kapatır. Sahnede 6 alt ajan masası vardır; fazlası Açık ajanlar listesinde görünür.
 - Panolar tıklanır: beyaz tahta lead'in yapılacaklar listesi, mantar pano ajan görevleri, sunucu dolabı Git durumu (sağ üstteki düğmeler de açar).

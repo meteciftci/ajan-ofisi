@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { z } from 'zod';
+import { createLimits } from './limits.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = process.env.OFIS_ROOT ?? path.join(homedir(), 'Projects');
@@ -427,7 +428,7 @@ function close(s) {
   changed();
 }
 
-// ---------- sidekicks (Codex / agy) ve limitler ----------
+// ---------- sidekicks (Codex / agy) ----------
 const read = (file) => {
   try {
     return readFileSync(file, 'utf8').trim();
@@ -475,23 +476,7 @@ function sidekicks(base) {
   return out;
 }
 
-// ai-limits eklentisinin kaydı (Claude, Codex, Gemini kullanım yüzdeleri).
-function limits() {
-  const dir = path.join(process.env.CLAUDE_CONFIG_DIR ?? path.join(homedir(), '.claude'), 'plugins/store');
-  try {
-    const files = readdirSync(dir)
-      .filter((f) => /^ai-limits_.*\.json$/.test(f))
-      .map((f) => path.join(dir, f))
-      .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
-    const data = JSON.parse(readFileSync(files[0], 'utf8'));
-    return {
-      updatedAt: statSync(files[0]).mtimeMs,
-      providers: ['claude', 'codex', 'gemini'].filter((p) => data[p]).map((p) => ({ name: p, ...data[p] })),
-    };
-  } catch {
-    return null;
-  }
-}
+const limits = createLimits({ env: childEnv, executable: CLAUDE, cwd: DATA }, () => changed());
 
 // ---------- HTTP ----------
 const clients = new Map(); // res -> proje
