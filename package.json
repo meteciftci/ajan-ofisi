@@ -9,5 +9,11 @@
   },
   "scripts": {
     "start": "node server.mjs"
+  },
+  "bin": {
+    "ofisi-baslat": "bin/ofisi-baslat.mjs"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

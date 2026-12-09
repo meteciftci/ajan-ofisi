@@ -484,7 +484,7 @@ const ago = (ms) => {
   return `${Math.round(m / 1440)} gün önce`;
 };
 const clock = (ms) => new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-const baseName = (p) => p.split('/').filter(Boolean).at(-1) ?? p;
+const baseName = (p) => p.split(/[\\/]/).filter(Boolean).at(-1) ?? p;
 
 function avatar(role) {
   const a = el('span', 'avatar');

@@ -1,8 +1,8 @@
 // Ajan Ofisi: yalnız bu bilgisayarda çalışan lead yönetim arayüzü.
 import { createSdkMcpServer, getSessionMessages, listSessions, query, tool } from '@anthropic-ai/claude-agent-sdk';
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -15,7 +15,11 @@ const ROOT = process.env.OFIS_ROOT ?? path.join(homedir(), 'Projects');
 const PORT = Number(process.env.OFIS_PORT ?? 7420);
 const DATA = path.join(HERE, 'data');
 const TOKEN = randomBytes(24).toString('base64url');
-const CLAUDE = execFileSync('which', ['claude'], { encoding: 'utf8' }).trim();
+// Kurulu claude yoksa (ya da Windows'ta yalnız .cmd ise) SDK'nın kendi programı kullanılır.
+const CLAUDE = [...(process.env.PATH ?? process.env.Path ?? '').split(path.delimiter), path.join(homedir(), '.local', 'bin')]
+  .filter(Boolean)
+  .map((d) => path.join(d, process.platform === 'win32' ? 'claude.exe' : 'claude'))
+  .find((file) => existsSync(file));
 const MODELS = ['sonnet', 'opus', 'haiku'];
 
 // Masaüstü uygulamasından miras kalan kimlik değişkenleri lead'e geçmesin.
@@ -83,7 +87,7 @@ function projects() {
 function allowed(dir) {
   const real = realpathSync(path.resolve(dir));
   const inside = (base) => real === base || real.startsWith(base + path.sep);
-  if (!inside(HOME) && !inside(realpathSync(ROOT))) throw new Error('Bu klasöre izin yok.');
+  if (!inside(HOME) && !(existsSync(ROOT) && inside(realpathSync(ROOT)))) throw new Error('Bu klasöre izin yok.');
   return real;
 }
 
@@ -613,7 +617,7 @@ const ACTIONS = {
   },
 };
 
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
   // Yalnız bu adresten gelen istekler (DNS rebinding ve başka sitelere karşı).
   const hosts = [`127.0.0.1:${PORT}`, `localhost:${PORT}`];
   if (!hosts.includes(req.headers.host)) return res.writeHead(403).end();
@@ -678,14 +682,46 @@ createServer(async (req, res) => {
     'Cache-Control': 'no-store',
   });
   res.end(readFileSync(path.join(HERE, 'public', file[0])));
-}).listen(PORT, '127.0.0.1', () => {
-  console.log(`Ajan Ofisi: http://127.0.0.1:${PORT}/?t=${TOKEN}`);
-  console.log(`Projeler: ${ROOT} ve eklediğin klasörler  (durdurmak için Ctrl+C)`);
 });
 
-for (const sig of ['SIGINT', 'SIGTERM']) {
+// Çalışan kopyanın adresi: ikinci `ofisi-baslat` yeni sunucu açmadan onu gösterir. Yalnız bu kullanıcı okur.
+const RUNNING = path.join(DATA, `running-${PORT}.json`);
+
+function openBrowser(url) {
+  const [command, ...args] =
+    process.platform === 'darwin' ? ['open', url] : process.platform === 'win32' ? ['rundll32', 'url.dll,FileProtocolHandler', url] : ['xdg-open', url];
+  const child = spawn(command, args, { stdio: 'ignore', detached: true });
+  child.on('error', () => console.log('Tarayıcı açılamadı; yukarıdaki bağlantıyı kendin aç.'));
+  child.unref();
+}
+
+server.on('error', async (e) => {
+  if (e.code !== 'EADDRINUSE') throw e;
+  try {
+    const { url } = JSON.parse(readFileSync(RUNNING, 'utf8'));
+    const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(2000) });
+    if (res.status !== 302) throw new Error('başka program');
+    console.log(`Ajan Ofisi zaten çalışıyor: ${url}`);
+    if (process.argv.includes('--open')) openBrowser(url);
+    process.exit(0);
+  } catch {
+    console.error(`${PORT} portu kullanımda. Başka bir portla dene (OFIS_PORT=7421).`);
+    process.exit(1);
+  }
+});
+
+server.listen(PORT, '127.0.0.1', () => {
+  const url = `http://127.0.0.1:${PORT}/?t=${TOKEN}`;
+  writeFileSync(RUNNING, JSON.stringify({ url }), { mode: 0o600 });
+  console.log(`Ajan Ofisi: ${url}`);
+  console.log(`Projeler: ${ROOT} ve eklediğin klasörler  (durdurmak için Ctrl+C)`);
+  if (process.argv.includes('--open')) openBrowser(url);
+});
+
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
   process.on(sig, () => {
     for (const s of leads.values()) if (s.q) close(s);
+    rmSync(RUNNING, { force: true });
     process.exit(0);
   });
 }

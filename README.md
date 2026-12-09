@@ -2,6 +2,17 @@
 
 Bu bilgisayarda çalışan yönetim arayüzü: proje seç, lead başlat, alt ajanları izle.
 
+## Kurulum (başka bir bilgisayarda)
+
+Gerekenler: Node.js 20+, git, Claude Code (abonelikle `claude auth login`). Bu klasörü bilgisayara kopyala ya da klonla, sonra:
+
+- macOS / Linux: `./kur.sh`
+- Windows: `kur.cmd` (çift tıklanabilir)
+
+Kurulum bağımlılıkları indirir ve `ofisi-baslat` komutunu ekler. Komut sunucuyu açar ve varsayılan tarayıcıda ofisi gösterir; zaten çalışıyorsa yalnız tarayıcıyı açar. Terminali kapatınca ya da Ctrl+C ile durur.
+
+Projeler varsayılan olarak ev dizinindeki `Projects` klasöründen listelenir (`OFIS_ROOT` ile değişir); başka klasörler arayüzden eklenir.
+
 ## Çalıştırma
 
     npm start
