@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ajan Ofisi</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="flat">
+  <header>
+    <strong>Ajan Ofisi</strong>
+    <span id="where" class="dim">Klasör seçilmedi</span>
+    <select id="model" aria-label="Lead modeli"></select>
+    <select id="mode" aria-label="İzin modu" hidden></select>
+    <button id="start">Yeni lead</button>
+    <button id="resume">Devam et</button>
+    <button id="interrupt">Durdur</button>
+    <button id="close">Oturumu kapat</button>
+    <span id="status"></span>
+  </header>
+  <main>
+    <aside class="side">
+      <section class="box"><h2>Projeler</h2><div id="projects" class="list"></div><button id="add">+ Klasör ekle</button></section>
+      <section class="box"><h2>Oturumlar</h2><div id="sessions" class="list"></div></section>
+      <section class="box"><h2>Git</h2><div id="git"></div></section>
+    </aside>
+    <div id="office">
+      <section id="floor"><div id="rooms"></div></section>
+      <div id="scene">
+        <div id="empty" hidden>Boş ofis. Bir proje seç ve lead başlat.</div>
+        <div id="card" hidden></div>
+      </div>
+      <button id="view">3D görünüm</button>
+      <aside id="limits"></aside>
+    </div>
+    <section id="chat">
+      <details class="box" open><summary>Ajanlar</summary><div id="agents"></div></details>
+      <details class="box"><summary>Olay akışı</summary><div id="events"></div></details>
+      <div id="log"></div>
+      <div id="approvals"></div>
+      <form id="form">
+        <textarea id="text" rows="3" placeholder="Lead'e yaz (Enter gönderir, Shift+Enter alt satır)"></textarea>
+        <button>Gönder</button>
+      </form>
+    </section>
+  </main>
+  <dialog id="picker">
+    <p id="picker-path"></p>
+    <div id="picker-list" class="list"></div>
+    <button id="picker-up">Yukarı</button>
+    <button id="picker-add">Bu klasörü ekle</button>
+    <button id="picker-cancel">Vazgeç</button>
+  </dialog>
+  <script src="/app.js"></script>
+  <script type="module" src="/office.js"></script>
+</body>
+</html>
