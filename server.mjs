@@ -1,5 +1,5 @@
 // Ajan Ofisi: yalnız bu bilgisayarda çalışan lead yönetim arayüzü.
-import { getSessionMessages, listSessions, query } from '@anthropic-ai/claude-agent-sdk';
+import { createSdkMcpServer, getSessionMessages, listSessions, query, tool } from '@anthropic-ai/claude-agent-sdk';
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
@@ -8,6 +8,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { z } from 'zod';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = process.env.OFIS_ROOT ?? path.join(homedir(), 'Projects');
@@ -24,9 +25,11 @@ const childEnv = Object.fromEntries(
   ),
 );
 
-const LEAD_PROMPT = `Bu oturum Ajan Ofisi arayüzünden yönetiliyor ve sen lead ajansın.
+const LEAD_PROMPT = `Bu oturum Ajan Ofisi arayüzünden yönetiliyor ve sen lead ajansın; arayüzde sana "Müdür" deniyor.
 Kullanıcı yalnız seninle konuşur. Küçük işleri kendin yap. Ayrı yürütülebilecek işleri
 backend, frontend ya da test alt ajanlarına ver; gereksiz ajan açma, abonelik limiti sınırlı.
+Birden çok adımlı işte tahta aracına adımları yaz ve durum değiştikçe listenin tamamını
+yeniden gönder: kullanıcı ilerlemeyi ofisteki beyaz tahtadan izliyor.
 Türkçe, kısa ve net cevap ver.`;
 
 // Bilerek bypassPermissions yok.
@@ -125,6 +128,7 @@ function lead(dir) {
       model: saved.model ?? 'sonnet',
       mode: saved.mode ?? 'default',
       agents: new Map(),
+      todos: [],
       approvals: new Map(),
       error: null,
     });
@@ -156,7 +160,7 @@ async function gitInfo(dir) {
     const [head, ...files] = (await git('status', '--porcelain', '-b')).trimEnd().split('\n');
     const log = await git('log', '-5', '--pretty=%h%x09%s%x09%cr').catch(() => '');
     return {
-      branch: head.replace(/^## /, '').split('...')[0],
+      branch: head.replace(/^## (No commits yet on )?/, '').split('...')[0],
       count: files.length,
       files: files.slice(0, 8),
       commits: log.trim().split('\n').filter(Boolean).map((l) => l.split('\t')),
@@ -243,6 +247,26 @@ const describeTool = (name, input = {}) =>
     .trim()
     .slice(0, 160);
 
+// Beyaz tahta: lead'in yapılacaklar listesi. Yalnız bellekte tutulur, dosyaya ya da komuta dokunmaz.
+const BOARD_TOOL = 'mcp__ofis__tahta';
+const boardServer = (s) =>
+  createSdkMcpServer({
+    name: 'ofis',
+    tools: [
+      tool(
+        'tahta',
+        'Ofisteki beyaz tahtaya yapılacaklar listesini yazar. Her çağrıda listenin tamamını gönder.',
+        { items: z.array(z.object({ content: z.string(), status: z.enum(['pending', 'in_progress', 'completed']) })).max(30) },
+        async ({ items }) => {
+          s.todos = items;
+          changed();
+          return { content: [{ type: 'text', text: 'Tahta güncellendi.' }] };
+        },
+        { alwaysLoad: true },
+      ),
+    ],
+  });
+
 function start(s, { resume, model, mode }) {
   if (s.q) return;
   const queue = inputQueue();
@@ -251,6 +275,7 @@ function start(s, { resume, model, mode }) {
   s.push = queue;
   s.startedAt = Date.now();
   s.agents.clear();
+  s.todos = [];
   s.events = [];
   s.error = null;
   if (!resume) {
@@ -269,6 +294,10 @@ function start(s, { resume, model, mode }) {
       systemPrompt: { type: 'preset', preset: 'claude_code', append: LEAD_PROMPT },
       permissionMode: s.mode,
       agents: ROLES,
+      mcpServers: { ofis: boardServer(s) },
+      allowedTools: [BOARD_TOOL],
+      // Alt ajanın yazdığı metin de gelsin: kedinin raporu buradan okunur.
+      forwardSubagentText: true,
       canUseTool: (toolName, input, opts) => askUser(s, toolName, input, opts),
     },
   });
@@ -329,9 +358,12 @@ function handle(s, m) {
         type: m.subagent_type,
         description: m.description,
         status: 'running',
+        startedAt: Date.now(),
         activity: 'başladı',
         tools: 0,
         tokens: 0,
+        report: '',
+        steps: [],
       });
     } else if (s.agents.has(m.task_id)) {
       const a = s.agents.get(m.task_id);
@@ -353,17 +385,21 @@ function handle(s, m) {
     const agent = [...s.agents.values()].find((a) => a.toolUseId === m.parent_tool_use_id);
     for (const b of m.message.content) {
       if (m.parent_tool_use_id) {
+        if (agent && b.type === 'text' && b.text.trim()) agent.report = b.text.slice(0, 6000);
         if (agent && b.type === 'tool_use') {
           agent.activity = describeTool(b.name, b.input);
+          agent.steps = [...agent.steps, agent.activity].slice(-8);
           event(s, `${agent.type}: ${agent.activity}`);
         }
         continue;
       }
+      if (!s.busy) s.busySince = Date.now();
       s.busy = true;
       if (b.type === 'text' && b.text.trim()) say(s, 'lead', b.text);
       if (b.type === 'tool_use') {
+        if (b.name === BOARD_TOOL) continue;
         say(s, 'tool', describeTool(b.name, b.input));
-        event(s, `lead: ${describeTool(b.name, b.input)}`);
+        event(s, `müdür: ${describeTool(b.name, b.input)}`);
       }
     }
   } else if (m.type === 'result') {
@@ -422,7 +458,9 @@ function sidekicks(base) {
       if (done) endedAt = statSync(path.join(dir, 'done')).mtimeMs;
       if (!alive && !(endedAt > Date.now() - 15 * 60_000)) continue;
       const models = readdirSync(dir).filter((f) => /^model\d+$/.test(f)).sort();
+      const reports = readdirSync(dir).filter((f) => /^out\d+\.md$/.test(f)).sort((a, b) => parseInt(a.slice(3)) - parseInt(b.slice(3)));
       out.push({
+        report: reports.length ? (read(path.join(dir, reports.at(-1))) ?? '').slice(0, 6000) : '',
         name: run,
         agent: read(path.join(dir, 'agent')) ?? '?',
         model: /model=(\S+)/.exec(read(path.join(dir, models.at(-1) ?? 'model0')) ?? '')?.[1] ?? '',
@@ -478,6 +516,7 @@ function snapshot(dir) {
       name: dir,
       running: !!s.q,
       busy: s.busy,
+      busySince: s.busySince ?? 0,
       model: s.model,
       mode: s.mode,
       sessionId: s.sessionId,
@@ -490,6 +529,7 @@ function snapshot(dir) {
       sessions,
       git,
       agents: [...s.agents.values()],
+      todos: s.todos,
       sidekicks: sidekicks(dir),
       approvals: [...s.approvals.values()].map(({ done, ...rest }) => rest),
     },
@@ -510,7 +550,7 @@ const STATIC = {
   '/': ['index.html', 'text/html'],
   '/app.js': ['app.js', 'text/javascript'],
   '/style.css': ['style.css', 'text/css'],
-  '/office.js': ['office.js', 'text/javascript'],
+  '/scene.js': ['scene.js', 'text/javascript'],
   '/three.module.js': ['../node_modules/three/build/three.module.js', 'text/javascript'],
   '/three.core.js': ['../node_modules/three/build/three.core.js', 'text/javascript'],
 };
@@ -551,6 +591,7 @@ const ACTIONS = {
     const text = String(b.text ?? '').trim();
     if (!s.q || !text) return;
     say(s, 'mete', text);
+    if (!s.busy) s.busySince = Date.now();
     s.busy = true;
     s.push.push(text);
   },
