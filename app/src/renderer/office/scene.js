@@ -1739,6 +1739,12 @@ function main() {
     wake();
     meow();
   });
+  // Ayarlar ekranından açıp kapatma.
+  window.addEventListener('office:sound', (e) => {
+    soundOn = e.detail;
+    labelSound();
+    wake();
+  });
   window.addEventListener('pointerdown', wake);
   function tone(type, points, length, volume, delay = 0) {
     if (!soundOn || audio?.state !== 'running') return;

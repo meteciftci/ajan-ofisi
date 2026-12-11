@@ -1,42 +1,58 @@
+:root { --ui-bg: #16161c; --ui-side: #1b1b23; --ui-surface: #1f1f28; --ui-control: #2b2b36; --ui-line: #3a3a48; --ui-text: #e8e6ee; --ui-soft: #a9a6b8; --ui-faint: #8d8a9e; --ui-chip: #33333f; }
+:root[data-theme="light"] { --ui-bg: #f3f1f7; --ui-side: #e9e6f0; --ui-surface: #ffffff; --ui-control: #e2dfea; --ui-line: #cbc7d8; --ui-text: #23212b; --ui-soft: #55526a; --ui-faint: #6f6c82; --ui-chip: #dedbe7; }
 * { box-sizing: border-box; }
-body { margin: 0; background: #16161c; color: #e8e6ee; font: 13px system-ui; }
-button, select { font: inherit; color: inherit; background: #2b2b36; border: 1px solid #3a3a48; border-radius: 6px; padding: 3px 9px; cursor: pointer; }
+body { margin: 0; background: var(--ui-bg); color: var(--ui-text); font: 13px system-ui; }
+button, select { font: inherit; color: inherit; background: var(--ui-control); border: 1px solid var(--ui-line); border-radius: 6px; padding: 3px 9px; cursor: pointer; }
 button.active { background: #54489a; }
 .app { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: 100vh; }
-aside { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: #1b1b23; overflow: auto; }
-h2 { margin: 8px 0 0; font-size: 11px; text-transform: uppercase; color: #8d8a9e; }
+aside { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--ui-side); overflow: auto; }
+h2 { margin: 8px 0 0; font-size: 11px; text-transform: uppercase; color: var(--ui-faint); }
 ul { list-style: none; margin: 0; padding: 0; }
 li { display: flex; gap: 4px; align-items: center; border-radius: 6px; }
-li.active { background: #2b2b36; }
+li.active { background: var(--ui-control); }
 .item { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; text-align: left; background: none; border: 0; }
-.item small { width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #8d8a9e; }
+.item small { width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ui-faint); }
 li > button:not(.item) { background: none; border: 0; opacity: 0.5; }
 .new { display: flex; flex-wrap: wrap; gap: 4px; }
-footer { margin-top: auto; display: flex; flex-direction: column; gap: 6px; color: #a9a6b8; }
+footer { margin-top: auto; display: flex; flex-direction: column; gap: 6px; color: var(--ui-soft); }
 footer label { display: flex; gap: 6px; align-items: center; }
 main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-nav { display: flex; gap: 6px; align-items: center; padding: 6px 10px; color: #a9a6b8; }
+nav { display: flex; gap: 6px; align-items: center; padding: 6px 10px; color: var(--ui-soft); }
 nav span { margin-right: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .grid { flex: 1; min-height: 0; display: grid; gap: 6px; padding: 0 6px 6px; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .grid.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid.g4 { grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
-.pane { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: 6px; background: #1f1f28; border: 1px solid transparent; border-radius: 8px; }
+.pane { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: 6px; background: var(--ui-surface); border: 1px solid transparent; border-radius: 8px; }
 .pane.focused { border-color: #54489a; }
 .pane header { display: flex; gap: 8px; align-items: center; }
 .pane header b { margin-right: auto; }
 .terminal { flex: 1; min-height: 0; background: #000; overflow: hidden; }
 .xterm-host { width: 100%; height: 100%; }
-.status { padding: 0 8px; border-radius: 99px; background: #33333f; font-size: 11px; }
+.status { padding: 0 8px; border-radius: 99px; background: var(--ui-chip); font-size: 11px; }
 .status.working { background: #2f5d8a; }
 .status.waiting { background: #a8620f; }
 .status.done { background: #2f6b46; }
 .card { border: 1px solid #a8620f; border-radius: 6px; padding: 6px; }
 .card code { display: block; margin: 4px 0; max-height: 90px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
 .card button { margin-right: 6px; }
-.empty { margin: auto; padding: 12px; color: #8d8a9e; }
+.empty { margin: auto; padding: 12px; color: var(--ui-faint); }
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-dialog { width: min(680px, 90vw); max-height: 80vh; color: inherit; background: #1f1f28; border: 1px solid #3a3a48; border-radius: 10px; }
+dialog { width: min(680px, 90vw); max-height: 80vh; color: inherit; background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: 10px; }
 dialog header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 dialog .row { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
-dialog .row small { display: block; color: #8d8a9e; }
-dialog .row.tool { font: 11px ui-monospace, Menlo, monospace; color: #a9a6b8; margin-bottom: 3px; }
+dialog .row small { display: block; color: var(--ui-faint); }
+dialog .row.tool { font: 11px ui-monospace, Menlo, monospace; color: var(--ui-soft); margin-bottom: 3px; }
+.notice { color: #d98a2b; }
+.status.working, .status.waiting, .status.done, button.active { color: #fff; }
+dialog input, dialog select, .setup input { font: inherit; color: inherit; background: var(--ui-control); border: 1px solid var(--ui-line); border-radius: 6px; padding: 3px 8px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+.field { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.field input[type="text"], .field input[type="number"] { width: 260px; }
+.hint-text { color: var(--ui-faint); }
+.setup { position: fixed; inset: 0; overflow: auto; background: var(--ui-bg); padding: 32px; z-index: 10; }
+.setup > div { max-width: 760px; margin: 0 auto; }
+.tool { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; margin-bottom: 8px; background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: 8px; }
+.tool b { min-width: 130px; }
+.tool .grow { flex: 1; color: var(--ui-faint); }
+.tool code { width: 100%; font-size: 11px; color: var(--ui-soft); overflow-wrap: anywhere; }
+.setup-terminal { height: 260px; display: flex; flex-direction: column; background: #000; padding: 4px; border-radius: 8px; margin: 8px 0; }

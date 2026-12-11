@@ -3,7 +3,7 @@ import type { Approval, Session } from '../shared/types.ts';
 import type { Texts } from './App.tsx';
 import { view } from './terminals.ts';
 
-function TerminalHost({ id }: { id: string }) {
+export function TerminalHost({ id }: { id: string }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const { term, fit, element } = view(id);

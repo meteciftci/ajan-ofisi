@@ -1,6 +1,7 @@
 // Proje listesi ve ayarlar: uygulamanın veri klasöründe tek bir JSON.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { Settings } from '../shared/types.ts';
+import { merge } from './settings.ts';
 
 export function createStore(file: string, language: Settings['language']) {
   let saved: { projects?: string[]; settings?: Partial<Settings> } = {};
@@ -8,12 +9,14 @@ export function createStore(file: string, language: Settings['language']) {
     saved = JSON.parse(readFileSync(file, 'utf8'));
   } catch {}
   const projects = (saved.projects ?? []).filter((p) => existsSync(p));
-  const settings: Settings = { language, gateAgy: true, ...saved.settings };
+  let settings = merge(merge({ language }, {}), saved.settings ?? {});
   const save = () => writeFileSync(file, JSON.stringify({ projects, settings }, null, 2), { mode: 0o600 });
 
   return {
     projects,
-    settings,
+    get settings() {
+      return settings;
+    },
     add(project: string) {
       if (!projects.includes(project)) projects.push(project);
       save();
@@ -24,8 +27,7 @@ export function createStore(file: string, language: Settings['language']) {
       save();
     },
     update(change: Partial<Settings>) {
-      if (change.language === 'tr' || change.language === 'en') settings.language = change.language;
-      if (typeof change.gateAgy === 'boolean') settings.gateAgy = change.gateAgy;
+      settings = merge(settings, change);
       save();
     },
   };

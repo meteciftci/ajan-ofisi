@@ -5,7 +5,7 @@ import type { Session } from '../../shared/types.ts';
 import { officeData } from './actors.ts';
 
 const session = (id: string, number: number, kind: Session['kind'] = 'claude'): Session => ({
-  id, kind, number, project: '/p', status: 'ready', activity: '', since: 0, tools: 0, timeline: [], todos: [], subagents: [],
+  id, kind, number, name: { claude: 'Claude', codex: 'Codex', agy: 'agy', shell: '', custom: 'X' }[kind], project: '/p', status: 'ready', activity: '', since: 0, tools: 0, timeline: [], todos: [], subagents: [],
 });
 
 test('kanca olayları akışa, yapılacaklara ve alt ajanlara işlenir', () => {

@@ -1,13 +1,17 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, Notification, Tray } from 'electron';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import en from '../renderer/locales/en.json';
 import tr from '../renderer/locales/tr.json';
-import { AGENT_KINDS, type AgentKind, type Decision, type Settings, type State } from '../shared/types.ts';
+import { AGENT_KINDS, type AgentKind, type Decision, type Session, type Settings, type State, type ToolId } from '../shared/types.ts';
 import { createAgents } from './agents.ts';
+import { fixPath } from './env.ts';
 import { gitInfo } from './git.ts';
 import { prepareHooks } from './hooks.ts';
+import { inShell, launch } from './launch.ts';
 import { createStore } from './store.ts';
+import { TOOL_IDS, checkTools, setupCommand } from './tools.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 let win: BrowserWindow | null = null;
@@ -44,6 +48,7 @@ const show = () => {
 if (!app.requestSingleInstanceLock()) app.quit();
 else
   void app.whenReady().then(async () => {
+    await fixPath();
     const data = app.getPath('userData');
     const store = createStore(path.join(data, 'meowdesk.json'), app.getLocale().startsWith('tr') ? 'tr' : 'en');
     const texts = () => (store.settings.language === 'tr' ? tr : en);
@@ -63,19 +68,22 @@ else
       tray?.setTitle(waiting ? `🐱 ${waiting}` : '🐱');
     };
 
+    const hooks = prepareHooks(path.join(data, 'hooks'), path.join(app.getAppPath(), 'resources', 'hook.sh'));
+    const notify = (title: string, body: string) => {
+      if (win?.isFocused()) return;
+      const note = new Notification({ title, body: body.slice(0, 200) });
+      note.on('click', show);
+      note.show();
+    };
     const agents = await createAgents({
-      args: prepareHooks(path.join(data, 'hooks'), path.join(app.getAppPath(), 'resources', 'hook.sh')),
+      finished: (session: Session) => {
+        if (store.settings.notifyDone) notify(`${texts().finished}: ${path.basename(session.project)}`, `${session.name} #${session.number}`);
+      },
       gateAgy: () => store.settings.gateAgy,
       changed,
       data: (id, chunk) => send('data', id, chunk),
       asked: (session, approval) => {
-        if (win?.isFocused()) return;
-        const note = new Notification({
-          title: `${texts().approvalNeeded}: ${path.basename(session.project)}`,
-          body: `${approval.tool} ${approval.detail}`.slice(0, 200),
-        });
-        note.on('click', show);
-        note.show();
+        if (store.settings.notifyApproval) notify(`${texts().approvalNeeded}: ${path.basename(session.project)}`, `${approval.tool} ${approval.detail}`);
       },
     });
 
@@ -90,7 +98,10 @@ else
 
     handle('getState', state);
     handle('addProject', async () => {
-      const result = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'] });
+      const result = await dialog.showOpenDialog(win!, {
+        properties: ['openDirectory', 'createDirectory'],
+        defaultPath: store.settings.projectRoot || undefined,
+      });
       const [dir] = result.filePaths;
       if (!dir) return null;
       store.add(dir);
@@ -102,9 +113,19 @@ else
       store.remove(project);
       changed();
     });
-    handle('startSession', (project: string, kind: AgentKind, cols: number, rows: number) =>
-      store.projects.includes(project) && AGENT_KINDS.includes(kind) ? agents.start(project, kind, cols, rows) : null,
-    );
+    handle('startSession', (project: string, kind: AgentKind, custom: string, cols: number, rows: number) => {
+      if (!store.projects.includes(project) || !AGENT_KINDS.includes(kind)) return null;
+      const running = agents.sessions().filter((s) => s.project && s.kind !== 'shell' && s.status !== 'exited').length;
+      if (kind !== 'shell' && running >= store.settings.maxAgents) return null;
+      const command = launch(kind, custom, store.settings, hooks);
+      return command && agents.start(project, kind, command, project, cols, rows);
+    });
+    handle('checkTools', () => checkTools(store.settings.paths));
+    handle('runSetup', (tool: ToolId, action: 'install' | 'login', cols: number, rows: number) => {
+      if (!TOOL_IDS.includes(tool) || (action !== 'install' && action !== 'login')) return null;
+      const command = setupCommand(tool, action, store.settings.paths);
+      return command ? agents.start('', 'shell', { name: tool, ...inShell(command) }, homedir(), cols, rows) : null;
+    });
     handle('closeSession', (id: string) => agents.close(id));
     handle('git', (project: string) => (store.projects.includes(project) ? gitInfo(project) : null));
     on('input', (id: string, text: string) => agents.input(id, text));

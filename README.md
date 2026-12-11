@@ -34,7 +34,7 @@ Eski bir oturuma tıklamak yalnız konuşmayı gösterir; sürdürmek için "Dev
 
 ## Meowdesk (masaüstü, geliştirme aşamasında)
 
-Planı [docs/grill/meowdesk-masaustu.md](docs/grill/meowdesk-masaustu.md). İki mod var: 3D ofis ve terminal. Proje ekle, Claude / Codex / agy / düz terminal aç, onayları karttan ver. Projede ilk açılan ajan ofiste Müdür olur. macOS'ta denendi.
+Planı [docs/grill/meowdesk-masaustu.md](docs/grill/meowdesk-masaustu.md). İki mod var: 3D ofis ve terminal. Proje ekle, Claude / Codex / agy / düz terminal aç, onayları karttan ver. Projede ilk açılan ajan ofiste Müdür olur. İlk açılışta kurulum ekranı araçları ve girişleri denetler; ayarlardan model, izin modu, kendi ajanın, bildirim ve tema seçilir. macOS'ta denendi.
 
     cd app && npm install && npm start
 

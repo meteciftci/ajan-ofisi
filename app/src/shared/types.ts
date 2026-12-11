@@ -1,5 +1,16 @@
-export type AgentKind = 'claude' | 'codex' | 'agy' | 'shell';
-export const AGENT_KINDS: AgentKind[] = ['claude', 'codex', 'agy', 'shell'];
+export type AgentKind = 'claude' | 'codex' | 'agy' | 'shell' | 'custom';
+export const AGENT_KINDS: AgentKind[] = ['claude', 'codex', 'agy', 'shell', 'custom'];
+export type ToolId = 'claude' | 'codex' | 'agy' | 'git';
+
+export interface ToolStatus {
+  id: ToolId;
+  installed: boolean;
+  version: string;
+  // null: giriş kavramı yok (git) ya da araç kurulu değil.
+  loggedIn: boolean | null;
+  install: string;
+  login: string | null;
+}
 export type Status = 'ready' | 'working' | 'waiting' | 'done' | 'exited';
 export type Decision = 'allow' | 'deny' | null;
 export type Language = 'tr' | 'en';
@@ -33,6 +44,8 @@ export interface GitInfo {
 export interface Session {
   id: string;
   kind: AgentKind;
+  name: string;
+  // Kurulum ve giriş terminallerinde boştur.
   project: string;
   number: number;
   status: Status;
@@ -53,9 +66,27 @@ export interface Approval {
   detail: string;
 }
 
+export interface CustomTool {
+  id: string;
+  name: string;
+  command: string;
+}
+
+type PerAgent = Record<'claude' | 'codex' | 'agy', string>;
+
 export interface Settings {
   language: Language;
+  theme: 'dark' | 'light' | 'system';
+  onboarded: boolean;
   gateAgy: boolean;
+  models: PerAgent;
+  claudeMode: '' | 'default' | 'acceptEdits' | 'auto' | 'plan';
+  maxAgents: number;
+  projectRoot: string;
+  notifyApproval: boolean;
+  notifyDone: boolean;
+  paths: PerAgent;
+  custom: CustomTool[];
 }
 
 export interface State {
@@ -69,7 +100,10 @@ export interface Api {
   getState(): Promise<State>;
   addProject(): Promise<string | null>;
   removeProject(project: string): Promise<void>;
-  startSession(project: string, kind: AgentKind, cols: number, rows: number): Promise<string | null>;
+  // Sınır doluysa ya da proje tanınmıyorsa null.
+  startSession(project: string, kind: AgentKind, custom: string, cols: number, rows: number): Promise<string | null>;
+  checkTools(): Promise<ToolStatus[]>;
+  runSetup(tool: ToolId, action: 'install' | 'login', cols: number, rows: number): Promise<string | null>;
   closeSession(id: string): Promise<void>;
   input(id: string, data: string): void;
   resize(id: string, cols: number, rows: number): void;

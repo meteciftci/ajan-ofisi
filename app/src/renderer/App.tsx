@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
-import { AGENT_KINDS, type AgentKind, type Language, type Session, type State } from '../shared/types.ts';
+import { type AgentKind, type Language, type Session, type State } from '../shared/types.ts';
 import en from './locales/en.json';
 import tr from './locales/tr.json';
 import { Office } from './office/Office.tsx';
 import { Pane } from './Pane.tsx';
+import { SettingsDialog } from './SettingsDialog.tsx';
+import { Setup } from './Setup.tsx';
 import { drop, view } from './terminals.ts';
 
 export type Texts = typeof en;
 const TEXTS: Record<Language, Texts> = { en, tr };
-const NAMES: Record<AgentKind, string> = { claude: 'Claude', codex: 'Codex', agy: 'agy', shell: '' };
+const BUILTIN = [['claude', 'Claude'], ['codex', 'Codex'], ['agy', 'agy']] as const;
 const LAYOUTS = [1, 2, 4];
 
 const baseName = (dir: string) => dir.split(/[\\/]/).filter(Boolean).at(-1) ?? dir;
@@ -25,6 +27,8 @@ export function App() {
   const [layout, setLayout] = useState(1);
   const [mode, setMode] = useState(() => (localStorage.getItem('mode') === 'office' ? 'office' : 'terminal'));
   const [cat, setCat] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [notice, setNotice] = useState('');
   const [panes, setPanes] = useState<Record<string, Panes>>({});
 
   useEffect(() => {
@@ -32,6 +36,16 @@ export function App() {
     void window.meow.getState().then(setState);
     return off;
   }, []);
+
+  const theme = state?.settings.theme;
+  useEffect(() => {
+    if (!theme) return;
+    const media = matchMedia('(prefers-color-scheme: light)');
+    const apply = () => (document.documentElement.dataset.theme = theme === 'system' ? (media.matches ? 'light' : 'dark') : theme);
+    apply();
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, [theme]);
 
   useEffect(() => {
     if (state) drop(new Set(state.sessions.map((s) => s.id)));
@@ -43,7 +57,7 @@ export function App() {
   const sessions = state.sessions.filter((s) => s.project === project);
   const current = (project && panes[project]) || EMPTY;
   const focus = Math.min(current.focus, layout - 1);
-  const title = (s: Session) => `${NAMES[s.kind] || t.shell} #${s.number}`;
+  const title = (s: Session) => `${s.name || t.shell} #${s.number}`;
   const waiting = (dir: string) => state.approvals.some((a) => state.sessions.find((s) => s.id === a.session)?.project === dir);
 
   // Oturumu odaktaki bölmeye koyar; başka bölmedeyse oradan alır.
@@ -70,9 +84,10 @@ export function App() {
     show(id);
   };
 
-  const start = async (kind: AgentKind) => {
+  const start = async (kind: AgentKind, custom = '') => {
     const free = current.slots.slice(0, layout).findIndex((id) => !sessions.some((s) => s.id === id));
-    const id = await window.meow.startSession(project!, kind, 80, 24);
+    const id = await window.meow.startSession(project!, kind, custom, 80, 24);
+    setNotice(id ? '' : t.limitReached);
     if (id) place(project!, id, free >= 0 ? free : focus);
   };
 
@@ -109,12 +124,19 @@ export function App() {
           <>
             <h2>{t.agents}</h2>
             <div className="new">
-              {AGENT_KINDS.map((kind) => (
+              {BUILTIN.map(([kind, name]) => (
                 <button key={kind} onClick={() => void start(kind)}>
-                  + {NAMES[kind] || t.shell}
+                  + {name}
                 </button>
               ))}
+              {state.settings.custom.map((c) => (
+                <button key={c.id} title={c.command} onClick={() => void start('custom', c.id)}>
+                  + {c.name}
+                </button>
+              ))}
+              <button onClick={() => void start('shell')}>+ {t.shell}</button>
             </div>
+            {notice && <small className="notice">{notice}</small>}
             <ul className="sessions">
               {sessions.map((s) => (
                 <li key={s.id} className={current.slots.slice(0, layout).includes(s.id) ? 'active' : ''}>
@@ -131,24 +153,7 @@ export function App() {
         )}
 
         <footer>
-          <label>
-            <input
-              type="checkbox"
-              checked={state.settings.gateAgy}
-              onChange={(e) => window.meow.setSettings({ gateAgy: e.target.checked })}
-            />
-            {t.gateAgy}
-          </label>
-          <label>
-            {t.language}
-            <select
-              value={state.settings.language}
-              onChange={(e) => window.meow.setSettings({ language: e.target.value as Language })}
-            >
-              <option value="tr">Türkçe</option>
-              <option value="en">English</option>
-            </select>
-          </label>
+          <button onClick={() => setSettingsOpen(true)}>⚙ {t.settings}</button>
         </footer>
       </aside>
 
@@ -195,6 +200,8 @@ export function App() {
           <p className="empty">{t.welcome}</p>
         )}
       </main>
+      {settingsOpen && <SettingsDialog settings={state.settings} t={t} onClose={() => setSettingsOpen(false)} />}
+      {!state.settings.onboarded && <Setup settings={state.settings} t={t} />}
     </div>
   );
 }

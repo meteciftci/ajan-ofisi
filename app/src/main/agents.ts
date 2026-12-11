@@ -4,10 +4,11 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import * as pty from 'node-pty';
 import type { AgentKind, Approval, Decision, Session } from '../shared/types.ts';
+import type { Launch } from './launch.ts';
 import { WAIT_SECONDS, describe, needsAnswer, record, reply } from './hooks.ts';
 
 interface Options {
-  args: Record<AgentKind, string[]>;
+  finished: (session: Session) => void;
   gateAgy: () => boolean;
   changed: () => void;
   data: (id: string, data: string) => void;
@@ -18,9 +19,7 @@ interface Options {
 const cleanEnv = () =>
   Object.fromEntries(Object.entries(process.env).filter(([k]) => k === 'CLAUDE_CONFIG_DIR' || !/^(CLAUDE|ANTHROPIC)/.test(k)));
 
-const shell = () => (process.platform === 'win32' ? 'powershell.exe' : process.env.SHELL || '/bin/zsh');
-
-export async function createAgents({ args, gateAgy, changed, data, asked }: Options) {
+export async function createAgents({ finished, gateAgy, changed, data, asked }: Options) {
   const token = randomBytes(24).toString('hex');
   const sessions = new Map<string, Session>();
   const terminals = new Map<string, pty.IPty>();
@@ -43,6 +42,7 @@ export async function createAgents({ args, gateAgy, changed, data, asked }: Opti
       const event = req.url!.slice(1);
       const wait = needsAnswer(session.kind, event, describe(session.kind, event, payload).tool, gateAgy());
       const info = record(session, event, payload, wait);
+      if (event === 'Stop') finished(session);
       if (!wait) {
         res.end(reply(session.kind, event));
         return changed();
@@ -75,18 +75,18 @@ export async function createAgents({ args, gateAgy, changed, data, asked }: Opti
     sessions: () => [...sessions.values()],
     approvals: (): Approval[] => [...pending.values()].map(({ done, ...rest }) => rest),
 
-    start(project: string, kind: AgentKind, cols: number, rows: number) {
+    start(project: string, kind: AgentKind, { name, file, args }: Launch, cwd: string, cols: number, rows: number) {
       const id = randomBytes(8).toString('hex');
-      const term = pty.spawn(kind === 'shell' ? shell() : kind, args[kind], {
+      const term = pty.spawn(file, args, {
         name: 'xterm-256color',
         cols,
         rows,
-        cwd: project,
+        cwd,
         env: { ...cleanEnv(), MEOW_URL: url, MEOW_TOKEN: token, MEOW_SESSION: id },
       });
       // Codex ve agy ilk mesaja kadar olay göndermez: başlangıç durumu "hazır".
       sessions.set(id, {
-        id, kind, project, number: ++count, status: 'ready', activity: '',
+        id, kind, name, project, number: project ? ++count : 0, status: 'ready', activity: '',
         since: 0, tools: 0, timeline: [], todos: [], subagents: [],
       });
       terminals.set(id, term);

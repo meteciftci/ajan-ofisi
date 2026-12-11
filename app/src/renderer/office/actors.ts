@@ -1,7 +1,6 @@
 // Oturumları sahnenin beklediği oyunculara çevirir.
 import type { Approval, GitInfo, Session } from '../../shared/types.ts';
 
-const NAMES = { claude: 'Claude', codex: 'Codex', agy: 'agy', shell: '' };
 const DESKS = ['backend', 'frontend', 'test'];
 
 const asks = (approvals: Approval[]) => approvals.map((a) => ({ id: a.id, text: `${a.tool} ${a.detail}`.slice(0, 160) }));
@@ -13,7 +12,7 @@ export function officeData(project: string | null, sessions: Session[], approval
 
   const actors = agents.flatMap((s) => {
     const lead = s === boss;
-    const name = lead ? manager : `${NAMES[s.kind]} #${s.number}`;
+    const name = lead ? manager : `${s.name} #${s.number}`;
     const mine = approvals.filter((a) => a.session === s.id);
     const own = mine.filter((a) => !a.subagent);
     const working = s.status === 'working' || (s.status === 'waiting' && !own.length && mine.length > 0);
@@ -22,12 +21,12 @@ export function officeData(project: string | null, sessions: Session[], approval
       id: lead ? `lead:${s.id}` : s.id,
       session: s.id,
       kind: lead ? 'lead' : 'agent',
-      role: lead ? 'lead' : s.kind === 'claude' ? DESKS[s.number % DESKS.length]! : s.kind,
+      role: lead ? 'lead' : s.kind === 'claude' ? DESKS[s.number % DESKS.length]! : s.kind === 'custom' ? 'other' : s.kind,
       name,
       status,
       since: status === 'running' ? s.since : 0,
       tools: s.tools,
-      lines: [`${NAMES[s.kind]} #${s.number}`, s.timeline.findLast((e) => e.kind === 'prompt')?.text.slice(0, 160), s.activity],
+      lines: [`${s.name} #${s.number}`, s.timeline.findLast((e) => e.kind === 'prompt')?.text.slice(0, 160), s.activity],
       approvals: asks(own),
       report: s.timeline.length > 0,
     };
@@ -40,7 +39,7 @@ export function officeData(project: string | null, sessions: Session[], approval
       status: mine.some((x) => x.subagent === a.id) ? 'waiting' : a.status === 'completed' ? 'completed' : 'running',
       since: 0,
       tools: a.tools,
-      lines: [`${NAMES[s.kind]} #${s.number}`, a.activity],
+      lines: [`${s.name} #${s.number}`, a.activity],
       approvals: asks(mine.filter((x) => x.subagent === a.id)),
       report: false,
     }));

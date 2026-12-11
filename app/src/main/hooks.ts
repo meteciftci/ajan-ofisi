@@ -18,7 +18,7 @@ const grouped = (script: string, events: string[]) =>
 
 // Uygulamanın veri klasörüne yazar ve her aracın komut satırı eklerini döner.
 // Yol sabit kalmalı: Codex kancaya verilen güveni komut metnine göre saklar.
-export function prepareHooks(dir: string, source: string): Record<AgentKind, string[]> {
+export function prepareHooks(dir: string, source: string): Record<'claude' | 'codex' | 'agy', string[]> {
   mkdirSync(path.join(dir, '.agents'), { recursive: true });
   const script = path.join(dir, 'hook.sh');
   copyFileSync(source, script);
@@ -47,7 +47,7 @@ export function prepareHooks(dir: string, source: string): Record<AgentKind, str
     `hooks.${e}=[{matcher="",hooks=[{type="command",command=${JSON.stringify(commandLine(script, e))},timeout=${TIMEOUT}}]}]`,
   ]);
 
-  return { claude: ['--settings', claude], codex, agy: ['--add-dir', dir], shell: [] };
+  return { claude: ['--settings', claude], codex, agy: ['--add-dir', dir] };
 }
 
 const STATUS: Record<string, Status> = {
