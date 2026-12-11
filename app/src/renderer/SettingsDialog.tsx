@@ -2,12 +2,20 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Language, Settings } from '../shared/types.ts';
 import type { Texts } from './App.tsx';
 import { Icon, type IconName } from './Icons.tsx';
+import { Logo } from './Logos.tsx';
 import { Tools } from './Tools.tsx';
 
 const AGENTS = ['claude', 'codex', 'agy'] as const;
 const AGENT_NAMES = { claude: 'Claude Code', codex: 'Codex', agy: 'agy' };
 
-const Field = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
+const AgentLabel = ({ id, suffix }: { id: keyof typeof AGENT_NAMES; suffix?: string }) => (
+  <span className="with-logo">
+    <Logo kind={id} />
+    {AGENT_NAMES[id]} {suffix}
+  </span>
+);
+
+const Field = ({ label, hint, children }: { label: ReactNode; hint?: string; children: ReactNode }) => (
   <label className="field">
     <span className="field-label">
       {label}
@@ -86,7 +94,7 @@ export function SettingsDialog({ settings, t, onClose }: { settings: Settings; t
               <section className="panel">
                 <h3>{t.modelsTitle}</h3>
                 {AGENTS.map((id) => (
-                  <Field key={id} label={`${AGENT_NAMES[id]} ${t.model}`}>
+                  <Field key={id} label={<AgentLabel id={id} suffix={t.model} />}>
                     <Text mono value={settings.models[id]} placeholder={t.toolDefault} save={(v) => set({ models: { ...settings.models, [id]: v } })} />
                   </Field>
                 ))}
@@ -134,7 +142,7 @@ export function SettingsDialog({ settings, t, onClose }: { settings: Settings; t
               <section className="panel">
                 <h3>{t.programPath}</h3>
                 {AGENTS.map((id) => (
-                  <Field key={id} label={AGENT_NAMES[id]}>
+                  <Field key={id} label={<AgentLabel id={id} />}>
                     <Text mono value={settings.paths[id]} placeholder={id} save={(v) => set({ paths: { ...settings.paths, [id]: v } })} />
                   </Field>
                 ))}

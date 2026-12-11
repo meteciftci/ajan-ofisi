@@ -371,3 +371,5 @@ select.input { appearance: none; padding-right: 28px; background-image: linear-g
 .setup-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 2px; color: var(--faint); font-size: 12px; }
 dialog.modal:focus { outline: none; }
 .panel h3::first-letter { text-transform: uppercase; }
+.logo { flex: none; color: var(--text); }
+.with-logo { display: inline-flex; align-items: center; gap: 7px; }

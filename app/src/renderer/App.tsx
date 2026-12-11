@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { type AgentKind, type Language, type Session, type State } from '../shared/types.ts';
 import { Icon, Mark, SleepyCat, type IconName } from './Icons.tsx';
+import { Logo } from './Logos.tsx';
 import en from './locales/en.json';
 import tr from './locales/tr.json';
 import { Office } from './office/Office.tsx';
@@ -172,7 +173,7 @@ export function App() {
               <div className="launch">
                 {BUILTIN.map(([kind, name]) => (
                   <button key={kind} className="launch-btn" data-kind={kind} onClick={() => void start(kind)}>
-                    <i className="kind-dot" />
+                    <Logo kind={kind} />
                     {name}
                   </button>
                 ))}
@@ -208,6 +209,7 @@ export function App() {
                     <button className="row-main session" data-kind={s.kind} onClick={() => (mode === 'office' ? setCat(s.id) : show(s.id))}>
                       <span className="session-line">
                         <i className={`state-dot ${s.status}`} />
+                        <Logo kind={s.kind} size={13} />
                         <span className="row-name">{title(s)}</span>
                         <Status status={s.status} t={t} />
                       </span>

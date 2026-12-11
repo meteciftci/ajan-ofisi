@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { Approval, Session } from '../shared/types.ts';
 import { Status, type Texts } from './App.tsx';
 import { Icon } from './Icons.tsx';
+import { Logo } from './Logos.tsx';
 import { view } from './terminals.ts';
 
 export function TerminalHost({ id }: { id: string }) {
@@ -41,6 +42,7 @@ export function Pane({ session, title, approvals, focused, t, onFocus }: Props) 
         <>
           <header className="pane-head" data-kind={session.kind}>
             <i className={`state-dot ${session.status}`} />
+            <Logo kind={session.kind} />
             <b>{title}</b>
             <Status status={session.status} t={t} />
             <span className="pane-activity">{session.activity}</span>

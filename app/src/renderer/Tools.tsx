@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ToolId, ToolStatus } from '../shared/types.ts';
 import type { Texts } from './App.tsx';
 import { Icon } from './Icons.tsx';
+import { Logo } from './Logos.tsx';
 import { TerminalHost } from './Pane.tsx';
 
 const NAMES: Record<ToolId, string> = { claude: 'Claude Code', codex: 'Codex', agy: 'Antigravity (agy)', git: 'git' };
@@ -39,7 +40,10 @@ export function Tools({ t }: { t: Texts }) {
               <Icon name={ok ? 'check' : tool.installed ? 'alert' : 'plus'} size={14} />
             </span>
             <div className="tool-info">
-              <b>{NAMES[tool.id]}</b>
+              <b className="with-logo">
+                <Logo kind={tool.id} />
+                {NAMES[tool.id]}
+              </b>
               <span className="tool-meta">
                 <span className={`chip ${tool.installed ? 'ok' : ''}`}>{tool.installed ? t.installed : t.missing}</span>
                 {tool.loggedIn !== null && <span className={`chip ${tool.loggedIn ? 'ok' : 'warn'}`}>{tool.loggedIn ? t.loggedIn : t.loggedOut}</span>}
