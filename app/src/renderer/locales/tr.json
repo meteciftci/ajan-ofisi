@@ -23,5 +23,19 @@
   "done": "bitti",
   "exited": "kapandı",
   "show": "Meowdesk'i göster",
-  "quit": "Çıkış (ajanları durdurur)"
+  "quit": "Çıkış (ajanları durdurur)",
+  "office": "Ofis",
+  "boardTodos": "Yapılacaklar",
+  "boardTasks": "Görevler",
+  "boardGit": "Git",
+  "timeline": "Akış",
+  "noTodos": "Henüz yapılacaklar listesi yok. Müdür çok adımlı bir iş aldığında burada görünür.",
+  "noGit": "Bu klasör bir Git deposu değil.",
+  "noTimeline": "Henüz bir şey yok.",
+  "you": "Görev",
+  "reply": "Cevap",
+  "emptyOffice": "Boş ofis. Bir ajan aç.",
+  "manager": "Müdür",
+  "changes": "değişiklik",
+  "soundTitle": "Sesler"
 }

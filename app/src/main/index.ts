@@ -5,6 +5,7 @@ import en from '../renderer/locales/en.json';
 import tr from '../renderer/locales/tr.json';
 import { AGENT_KINDS, type AgentKind, type Decision, type Settings, type State } from '../shared/types.ts';
 import { createAgents } from './agents.ts';
+import { gitInfo } from './git.ts';
 import { prepareHooks } from './hooks.ts';
 import { createStore } from './store.ts';
 
@@ -105,6 +106,7 @@ else
       store.projects.includes(project) && AGENT_KINDS.includes(kind) ? agents.start(project, kind, cols, rows) : null,
     );
     handle('closeSession', (id: string) => agents.close(id));
+    handle('git', (project: string) => (store.projects.includes(project) ? gitInfo(project) : null));
     on('input', (id: string, text: string) => agents.input(id, text));
     on('resize', (id: string, cols: number, rows: number) => agents.resize(id, cols, rows));
     on('answer', (id: string, decision: Decision) =>

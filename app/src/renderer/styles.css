@@ -14,7 +14,7 @@ li > button:not(.item) { background: none; border: 0; opacity: 0.5; }
 .new { display: flex; flex-wrap: wrap; gap: 4px; }
 footer { margin-top: auto; display: flex; flex-direction: column; gap: 6px; color: #a9a6b8; }
 footer label { display: flex; gap: 6px; align-items: center; }
-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 nav { display: flex; gap: 6px; align-items: center; padding: 6px 10px; color: #a9a6b8; }
 nav span { margin-right: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .grid { flex: 1; min-height: 0; display: grid; gap: 6px; padding: 0 6px 6px; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
@@ -34,3 +34,9 @@ nav span { margin-right: auto; overflow: hidden; white-space: nowrap; text-overf
 .card code { display: block; margin: 4px 0; max-height: 90px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
 .card button { margin-right: 6px; }
 .empty { margin: auto; padding: 12px; color: #8d8a9e; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+dialog { width: min(680px, 90vw); max-height: 80vh; color: inherit; background: #1f1f28; border: 1px solid #3a3a48; border-radius: 10px; }
+dialog header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+dialog .row { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+dialog .row small { display: block; color: #8d8a9e; }
+dialog .row.tool { font: 11px ui-monospace, Menlo, monospace; color: #a9a6b8; margin-bottom: 3px; }

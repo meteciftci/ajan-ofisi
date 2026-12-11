@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import * as pty from 'node-pty';
 import type { AgentKind, Approval, Decision, Session } from '../shared/types.ts';
-import { WAIT_SECONDS, describe, needsAnswer, reply } from './hooks.ts';
+import { WAIT_SECONDS, describe, needsAnswer, record, reply } from './hooks.ts';
 
 interface Options {
   args: Record<AgentKind, string[]>;
@@ -36,21 +36,20 @@ export async function createAgents({ args, gateAgy, changed, data, asked }: Opti
       if (body.length > 5_000_000) req.destroy();
     });
     req.on('end', () => {
-      let payload = {};
+      let payload: any = {};
       try {
         payload = JSON.parse(body);
       } catch {}
       const event = req.url!.slice(1);
-      const info = describe(session.kind, event, payload);
-      const wait = needsAnswer(session.kind, event, info.tool, gateAgy());
-      if (info.status) session.status = wait ? 'waiting' : info.status;
-      if (info.tool) session.activity = `${info.tool} ${info.detail}`.slice(0, 120);
+      const wait = needsAnswer(session.kind, event, describe(session.kind, event, payload).tool, gateAgy());
+      const info = record(session, event, payload, wait);
       if (!wait) {
         res.end(reply(session.kind, event));
         return changed();
       }
 
-      const approval = { id: randomBytes(8).toString('hex'), session: session.id, tool: info.tool, detail: info.detail };
+      const subagent = session.subagents.find((a) => a.id === payload.agent_id)?.id;
+      const approval = { id: randomBytes(8).toString('hex'), session: session.id, subagent, tool: info.tool, detail: info.detail };
       const done = (decision: Decision = null) => {
         if (!pending.delete(approval.id)) return;
         clearTimeout(timer);
@@ -86,7 +85,10 @@ export async function createAgents({ args, gateAgy, changed, data, asked }: Opti
         env: { ...cleanEnv(), MEOW_URL: url, MEOW_TOKEN: token, MEOW_SESSION: id },
       });
       // Codex ve agy ilk mesaja kadar olay göndermez: başlangıç durumu "hazır".
-      sessions.set(id, { id, kind, project, number: ++count, status: 'ready', activity: '' });
+      sessions.set(id, {
+        id, kind, project, number: ++count, status: 'ready', activity: '',
+        since: 0, tools: 0, timeline: [], todos: [], subagents: [],
+      });
       terminals.set(id, term);
       term.onData((chunk) => data(id, chunk));
       term.onExit(() => {

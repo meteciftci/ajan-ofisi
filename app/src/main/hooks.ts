@@ -2,13 +2,13 @@
 // Kullanıcının projelerine ve genel ayar dosyalarına hiçbir şey yazılmaz.
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { AgentKind, Decision, Status } from '../shared/types.ts';
+import type { AgentKind, Decision, Entry, Session, Status } from '../shared/types.ts';
 
 export const WAIT_SECONDS = 600;
 const TIMEOUT = WAIT_SECONDS + 10;
 
-const CLAUDE_EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PermissionRequest', 'PostToolUse', 'Stop'];
-const CODEX_EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PermissionRequest', 'PostToolUse', 'Stop'];
+const CLAUDE_EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PermissionRequest', 'PostToolUse', 'SubagentStart', 'SubagentStop', 'Stop'];
+const CODEX_EVENTS = CLAUDE_EVENTS;
 
 const quote = (s: string) => `'${s.replaceAll("'", "'\\''")}'`;
 const commandLine = (script: string, event: string) => `sh ${quote(script)} ${event}`;
@@ -87,4 +87,54 @@ export function reply(kind: AgentKind, event: string, decision: Decision = null,
       decision: decision === 'allow' ? { behavior: 'allow' } : { behavior: 'deny', message: reason },
     },
   });
+}
+
+const clip = (text: unknown) => String(text ?? '').slice(0, 4000);
+
+function note(session: Session, kind: Entry['kind'], text: unknown, at: number) {
+  if (!String(text ?? '').trim()) return;
+  session.timeline.push({ kind, text: clip(text), at });
+  if (session.timeline.length > 60) session.timeline.shift();
+}
+
+// Bir kanca olayını oturumun durumuna ve akışına işler.
+export function record(session: Session, event: string, payload: any = {}, wait = false, at = Date.now()) {
+  const info = describe(session.kind, event, payload);
+  const sub = session.subagents.find((a) => a.id === payload.agent_id);
+  const line = `${info.tool} ${info.detail}`.trim().slice(0, 160);
+
+  if (event === 'UserPromptSubmit') {
+    session.subagents = [];
+    note(session, 'prompt', payload.prompt, at);
+  }
+  if (event === 'PreInvocation' && payload.lastUserInput) {
+    const last = session.timeline.findLast((e) => e.kind === 'prompt');
+    if (last?.text !== clip(payload.lastUserInput)) note(session, 'prompt', payload.lastUserInput, at);
+  }
+  if (event === 'PreToolUse' && info.tool) {
+    if (sub) {
+      sub.tools++;
+      sub.activity = line;
+    } else {
+      session.tools++;
+      note(session, 'tool', line, at);
+    }
+    if (info.tool === 'TodoWrite' && Array.isArray(payload.tool_input?.todos)) {
+      session.todos = payload.tool_input.todos.slice(0, 30).map((t: any) => ({ content: clip(t.content), status: String(t.status) }));
+    }
+  }
+  if (event === 'SubagentStart' && payload.agent_id && !sub) {
+    session.subagents.push({ id: String(payload.agent_id), type: String(payload.agent_type ?? ''), status: 'running', activity: '', tools: 0 });
+    if (session.subagents.length > 6) session.subagents.shift();
+  }
+  if (event === 'SubagentStop' && sub) sub.status = 'completed';
+  if (event === 'Stop') note(session, 'reply', payload.last_assistant_message, at);
+
+  const status = wait ? 'waiting' : info.status;
+  if (status) {
+    if (status === 'working' && session.status !== 'working' && session.status !== 'waiting') session.since = at;
+    session.status = status;
+  }
+  if (info.tool) session.activity = line;
+  return info;
 }

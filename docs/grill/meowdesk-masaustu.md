@@ -52,6 +52,10 @@ Claude Code 2.1.345, Codex 0.177.0, agy 1.5.28 gömülü terminalde denendi; ü�
 
 ## Açık sorular
 
+- 3D sahnenin içindeki yazılar (kedi sözleri, kart düğmeleri, pano yazıları) henüz yalnız Türkçe (21 numaralı karar).
+- Claude Code 2.1.345 denemede yapılacaklar aracı kullanmadı; beyaz tahta için uygulamanın Müdür'e kendi aracını vermesi gerekiyor (Müdür araçları adımında).
+- agy kancaları son cevabı göndermiyor; kartın akışında agy cevapları görünmüyor.
+
 - agy'de izin isteği olayı yok; karttan onay `PreToolUse` ile yapılıyor ve agy'nin kendisinin sormayacağı komutlar da karta düşüyor. Hangi araçlar karta düşsün?
 - "Terminale bırak" seçeneği denenmedi.
 - Anthropic koşulları, kullanıcının kendi Claude Code'unu çalıştıran açık kaynak arayüzü açıkça ele almıyor.
@@ -64,7 +68,7 @@ Claude Code 2.1.345, Codex 0.177.0, agy 1.5.28 gömülü terminalde denendi; ü�
 - [x] Deneme sonucuna göre açık soruları kapat, 7 ve 8 numaralı kararları gerekirse güncelle.
 - [x] TypeScript + React + Electron iskeleti, metinler Türkçe/İngilizce dosyalarda; MIT lisans dosyası.
 - [x] Terminal modu: ajan listesi, bölünebilir panel, tepside çalışma.
-- [ ] 3D ofisi taşı; durumları kancalara bağla, kartta onay ve mesaj akışı.
+- [x] 3D ofisi taşı; durumları kancalara bağla, kartta onay ve mesaj akışı.
 - [ ] İlk açılış sihirbazı ve ayarlar ekranı.
 - [ ] Worktree ile paralel ajanlar; diff, yorum, ana dala alma, temizlik.
 - [ ] Müdür araçları: aç, bekle, oku, sürdür; onay ve sınır.

@@ -17,6 +17,7 @@ const api: Api = {
   resize: (id, cols, rows) => ipcRenderer.send('resize', id, cols, rows),
   answer: (approval, decision) => ipcRenderer.send('answer', approval, decision),
   setSettings: (settings) => ipcRenderer.send('setSettings', settings),
+  git: (project) => ipcRenderer.invoke('git', project),
   onState: (listener) => listen('state', listener),
   onData: (listener) => listen('data', listener),
 };

@@ -23,5 +23,19 @@
   "done": "done",
   "exited": "exited",
   "show": "Show Meowdesk",
-  "quit": "Quit (stops agents)"
+  "quit": "Quit (stops agents)",
+  "office": "Office",
+  "boardTodos": "To-do",
+  "boardTasks": "Tasks",
+  "boardGit": "Git",
+  "timeline": "Timeline",
+  "noTodos": "No to-do list yet. It appears when the manager takes a multi-step task.",
+  "noGit": "This folder is not a Git repository.",
+  "noTimeline": "Nothing yet.",
+  "you": "Task",
+  "reply": "Reply",
+  "emptyOffice": "Empty office. Open an agent.",
+  "manager": "Manager",
+  "changes": "changes",
+  "soundTitle": "Sounds"
 }

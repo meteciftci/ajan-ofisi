@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AGENT_KINDS, type AgentKind, type Language, type Session, type State } from '../shared/types.ts';
 import en from './locales/en.json';
 import tr from './locales/tr.json';
+import { Office } from './office/Office.tsx';
 import { Pane } from './Pane.tsx';
 import { drop, view } from './terminals.ts';
 
@@ -22,6 +23,8 @@ export function App() {
   const [state, setState] = useState<State | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [layout, setLayout] = useState(1);
+  const [mode, setMode] = useState(() => (localStorage.getItem('mode') === 'office' ? 'office' : 'terminal'));
+  const [cat, setCat] = useState<string | null>(null);
   const [panes, setPanes] = useState<Record<string, Panes>>({});
 
   useEffect(() => {
@@ -58,6 +61,15 @@ export function App() {
     view(id).term.focus();
   };
 
+  const switchMode = (next: string) => {
+    localStorage.setItem('mode', next);
+    setMode(next);
+  };
+  const openTerminal = (id: string) => {
+    switchMode('terminal');
+    show(id);
+  };
+
   const start = async (kind: AgentKind) => {
     const free = current.slots.slice(0, layout).findIndex((id) => !sessions.some((s) => s.id === id));
     const id = await window.meow.startSession(project!, kind, 80, 24);
@@ -67,6 +79,13 @@ export function App() {
   return (
     <div className="app">
       <aside>
+        <div className="modes">
+          {(['office', 'terminal'] as const).map((m) => (
+            <button key={m} className={m === mode ? 'active' : ''} onClick={() => switchMode(m)}>
+              {m === 'office' ? t.office : t.shell}
+            </button>
+          ))}
+        </div>
         <h2>{t.projects}</h2>
         <ul>
           {state.projects.map((dir) => (
@@ -99,7 +118,7 @@ export function App() {
             <ul className="sessions">
               {sessions.map((s) => (
                 <li key={s.id} className={current.slots.slice(0, layout).includes(s.id) ? 'active' : ''}>
-                  <button className="item" onClick={() => show(s.id)}>
+                  <button className="item" onClick={() => (mode === 'office' ? setCat(s.id) : show(s.id))}>
                     {title(s)}
                     <span className={`status ${s.status}`}>{t[s.status]}</span>
                     <small>{s.activity}</small>
@@ -134,7 +153,17 @@ export function App() {
       </aside>
 
       <main>
-        {project ? (
+        <Office
+          visible={mode === 'office'}
+          project={project}
+          sessions={sessions}
+          approvals={state.approvals}
+          select={cat}
+          onSelected={() => setCat(null)}
+          onTerminal={openTerminal}
+          t={t}
+        />
+        {mode === 'office' ? null : project ? (
           <>
             <nav>
               <span title={project}>{project}</span>
