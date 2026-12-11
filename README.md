@@ -36,6 +36,8 @@ Eski bir oturuma tıklamak yalnız konuşmayı gösterir; sürdürmek için "Dev
 
 Planı [docs/grill/meowdesk-masaustu.md](docs/grill/meowdesk-masaustu.md). İki mod var: 3D ofis ve terminal. Proje ekle, Claude / Codex / agy / düz terminal aç, onayları karttan ver. Projede ilk açılan ajan ofiste Müdür olur. İlk açılışta kurulum ekranı araçları ve girişleri denetler; ayarlardan model, izin modu, kendi ajanın, bildirim ve tema seçilir. macOS'ta denendi.
 
+Müdür ana klasörde, sonraki ajanlar kendi git worktree'sinde (`~/.meowdesk/worktrees`) çalışır; kapatılabilir. Değişiklikleri inceleyip satırlara yorum yazar, ana dala alır ya da atarsın. Ana dala alınan ya da içinde alınmamış iş kalmayan worktree kendiliğinden silinir.
+
 Claude, OpenAI ve Gemini adları ve işaretleri sahiplerine aittir; yalnız ilgili aracı tanıtmak için kullanılır. İşaret çizimleri [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT) paketindendir.
 
     cd app && npm install && npm start

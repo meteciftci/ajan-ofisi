@@ -8,6 +8,8 @@ import type { Launch } from './launch.ts';
 import { WAIT_SECONDS, describe, needsAnswer, record, reply } from './hooks.ts';
 
 interface Options {
+  // Terminal süreci gerçekten kapandığında.
+  exited: (id: string) => void;
   finished: (session: Session) => void;
   gateAgy: () => boolean;
   changed: () => void;
@@ -19,7 +21,7 @@ interface Options {
 const cleanEnv = () =>
   Object.fromEntries(Object.entries(process.env).filter(([k]) => k === 'CLAUDE_CONFIG_DIR' || !/^(CLAUDE|ANTHROPIC)/.test(k)));
 
-export async function createAgents({ finished, gateAgy, changed, data, asked }: Options) {
+export async function createAgents({ exited, finished, gateAgy, changed, data, asked }: Options) {
   const token = randomBytes(24).toString('hex');
   const sessions = new Map<string, Session>();
   const terminals = new Map<string, pty.IPty>();
@@ -97,6 +99,7 @@ export async function createAgents({ finished, gateAgy, changed, data, asked }: 
         const session = sessions.get(id);
         if (session) session.status = 'exited';
         changed();
+        exited(id);
       });
       changed();
       return id;

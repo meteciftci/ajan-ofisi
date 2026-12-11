@@ -41,12 +41,51 @@ export interface GitInfo {
   commits: string[][];
 }
 
+export interface Worktree {
+  id: string;
+  project: string;
+  path: string;
+  branch: string;
+  // Burada çalışan açık oturum; yoksa boş.
+  session: string;
+  files: number;
+  label: string;
+}
+
+export interface DiffLine {
+  type: '+' | '-' | ' ' | '@';
+  text: string;
+  old?: number;
+  new?: number;
+}
+
+export interface FileDiff {
+  path: string;
+  added: number;
+  removed: number;
+  binary: boolean;
+  truncated: boolean;
+  lines: DiffLine[];
+}
+
+export interface Review {
+  target: string;
+  files: FileDiff[];
+}
+
+export interface MergeError {
+  code: 'detached' | 'conflict' | 'failed';
+  detail: string;
+}
+
 export interface Session {
   id: string;
   kind: AgentKind;
   name: string;
   // Kurulum ve giriş terminallerinde boştur.
   project: string;
+  // Kendi worktree'sinde çalışıyorsa kimliği.
+  worktree?: string;
   number: number;
   status: Status;
   activity: string;
@@ -82,6 +121,8 @@ export interface Settings {
   models: PerAgent;
   claudeMode: '' | 'default' | 'acceptEdits' | 'auto' | 'plan';
   maxAgents: number;
+  // Müdür dışındaki ajanlar ayrı worktree'de çalışsın.
+  worktrees: boolean;
   projectRoot: string;
   notifyApproval: boolean;
   notifyDone: boolean;
@@ -93,6 +134,7 @@ export interface State {
   projects: string[];
   sessions: Session[];
   approvals: Approval[];
+  worktrees: Worktree[];
   settings: Settings;
 }
 
@@ -110,6 +152,11 @@ export interface Api {
   answer(approval: string, decision: Decision): void;
   setSettings(settings: Partial<Settings>): void;
   git(project: string): Promise<GitInfo | null>;
+  review(worktree: string): Promise<Review | null>;
+  merge(worktree: string, message: string): Promise<MergeError | null>;
+  discard(worktree: string): Promise<void>;
+  // Yalnız işini bitirip bekleyen ajana yazılır.
+  send(session: string, text: string): Promise<boolean>;
   onState(listener: (state: State) => void): () => void;
   onData(listener: (id: string, data: string) => void): () => void;
 }

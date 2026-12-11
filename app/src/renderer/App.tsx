@@ -6,6 +6,7 @@ import en from './locales/en.json';
 import tr from './locales/tr.json';
 import { Office } from './office/Office.tsx';
 import { Pane } from './Pane.tsx';
+import { ReviewView } from './Review.tsx';
 import { SettingsDialog } from './SettingsDialog.tsx';
 import { Setup } from './Setup.tsx';
 import { drop, setTerminalTheme, view } from './terminals.ts';
@@ -37,6 +38,7 @@ export function App() {
   const [layout, setLayout] = useState(1);
   const [mode, setMode] = useState(() => (localStorage.getItem('mode') === 'office' ? 'office' : 'terminal'));
   const [cat, setCat] = useState<string | null>(null);
+  const [reviewing, setReviewing] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [panes, setPanes] = useState<Record<string, Panes>>({});
@@ -84,6 +86,7 @@ export function App() {
     });
 
   const show = (id: string) => {
+    setReviewing(null);
     const at = current.slots.indexOf(id);
     if (at >= 0 && at < layout) setPanes((all) => ({ ...all, [project!]: { ...current, focus: at } }));
     else place(project!, id, focus);
@@ -91,6 +94,7 @@ export function App() {
   };
 
   const switchMode = (next: string) => {
+    setReviewing(null);
     localStorage.setItem('mode', next);
     setMode(next);
   };
@@ -108,6 +112,10 @@ export function App() {
 
   const addProject = () => void window.meow.addProject().then((dir) => dir && setSelected(dir));
   const visibleIds = current.slots.slice(0, layout);
+  const trees = state.worktrees.filter((w) => w.project === project);
+  const tree = (id?: string) => trees.find((w) => w.id === id);
+  const orphans = trees.filter((w) => !sessions.some((s) => s.id === w.session));
+  const reviewed = tree(reviewing ?? undefined);
 
   return (
     <div className="app">
@@ -215,9 +223,39 @@ export function App() {
                       </span>
                       {s.activity && <small className="activity">{s.activity}</small>}
                     </button>
+                    {tree(s.worktree) && (
+                      <button className="review-btn" title={`${t.review}: ${tree(s.worktree)!.branch}`} onClick={() => setReviewing(s.worktree!)}>
+                        <Icon name="branch" size={13} />
+                        {tree(s.worktree)!.files || ''}
+                      </button>
+                    )}
                   </li>
                 ))}
                 {!sessions.length && <li className="list-empty">{t.noAgents}</li>}
+              </ul>
+              <label className="worktree-toggle" title={t.worktreeHint}>
+                <input type="checkbox" role="switch" className="switch" checked={state.settings.worktrees} onChange={(e) => window.meow.setSettings({ worktrees: e.target.checked })} />
+                {t.worktreeToggle}
+              </label>
+            </section>
+          )}
+
+          {!!orphans.length && (
+            <section className="group">
+              <header className="group-head">
+                <h2>{t.pendingWork}</h2>
+                <span className="count">{orphans.length}</span>
+              </header>
+              <ul className="list">
+                {orphans.map((w) => (
+                  <li key={w.id} className={w.id === reviewing ? 'row on' : 'row'}>
+                    <button className="row-main" title={w.path} onClick={() => setReviewing(w.id)}>
+                      <Icon name="branch" className="icon lead-icon" />
+                      <span className="row-name">{w.label}</span>
+                      <span className="count">{w.files}</span>
+                    </button>
+                  </li>
+                ))}
               </ul>
             </section>
           )}
@@ -241,7 +279,7 @@ export function App() {
           ) : (
             <div className="crumb" />
           )}
-          {mode !== 'office' && project && (
+          {mode !== 'office' && project && !reviewed && (
             <div className="segmented compact no-drag" role="tablist" aria-label={t.layout}>
               {LAYOUTS.map(([n, icon]) => (
                 <button key={n} role="tab" aria-selected={n === layout} className={n === layout ? 'on' : ''} title={`${t.layout}: ${n}`} onClick={() => setLayout(n)}>
@@ -290,6 +328,15 @@ export function App() {
                 {t.addProject}
               </button>
             </div>
+          )}
+          {reviewed && (
+            <ReviewView
+              key={reviewed.id}
+              tree={reviewed}
+              session={sessions.find((s) => s.id === reviewed.session)}
+              t={t}
+              onClose={() => setReviewing(null)}
+            />
           )}
         </div>
       </main>

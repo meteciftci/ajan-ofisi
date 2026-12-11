@@ -7,8 +7,8 @@ const asks = (approvals: Approval[]) => approvals.map((a) => ({ id: a.id, text: 
 
 export function officeData(project: string | null, sessions: Session[], approvals: Approval[], git: GitInfo | null, manager: string) {
   const agents = sessions.filter((s) => s.kind !== 'shell' && s.status !== 'exited');
-  // Müdür: projede en önce açılmış, hâlâ çalışan ajan.
-  const boss = agents[0];
+  // Müdür: ana klasörde çalışan ajan; yoksa en önce açılan.
+  const boss = agents.find((s) => !s.worktree) ?? agents[0];
 
   const actors = agents.flatMap((s) => {
     const lead = s === boss;

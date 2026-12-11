@@ -373,3 +373,30 @@ dialog.modal:focus { outline: none; }
 .panel h3::first-letter { text-transform: uppercase; }
 .logo { flex: none; color: var(--text); }
 .with-logo { display: inline-flex; align-items: center; gap: 7px; }
+
+.sessions .row { flex-wrap: nowrap; }
+.review-btn { flex: none; display: inline-flex; align-items: center; gap: 4px; align-self: center; margin-right: 4px; padding: 3px 6px; font-size: 11px; color: var(--soft); background: var(--press); border: 0; border-radius: 6px; cursor: pointer; }
+.review-btn:hover { color: var(--text); }
+.worktree-toggle { display: flex; align-items: center; gap: 8px; padding: 8px 8px 0; font-size: 12px; color: var(--soft); cursor: pointer; }
+.review { position: absolute; inset: 0; z-index: 6; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; background: var(--bg); }
+.review-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.review-head .grow { flex: 1; min-width: 120px; }
+.review-head input { width: min(360px, 40vw); }
+.review-error { padding: 8px 12px; color: var(--st-waiting); background: color-mix(in srgb, var(--st-waiting) 10%, transparent); white-space: pre-wrap; font-size: 12px; }
+.review-files { overflow: auto; padding: 12px; }
+.review-file { margin-bottom: 12px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.review-file > summary { display: flex; gap: 8px; padding: 8px 10px; cursor: pointer; background: var(--surface); font: 12px ui-monospace, Menlo, monospace; }
+.review-file > summary span { flex: 1; overflow-wrap: anywhere; }
+.add { color: var(--st-done); }
+.del { color: #e5746c; }
+.diff-line { display: grid; grid-template-columns: 44px 44px minmax(0, 1fr); width: 100%; padding: 0; text-align: left; font: 11px/1.6 ui-monospace, Menlo, monospace; color: var(--text); background: none; border: 0; cursor: pointer; }
+.diff-line i { font-style: normal; text-align: right; padding-right: 8px; color: var(--faint); user-select: none; }
+.diff-line code { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.diff-line:hover { background: var(--press); }
+.diff-line.plus { background: color-mix(in srgb, var(--st-done) 13%, transparent); }
+.diff-line.minus { background: color-mix(in srgb, #e5746c 13%, transparent); }
+.diff-line.hunk { color: var(--faint); cursor: default; }
+.diff-comment { display: flex; gap: 6px; padding: 6px 10px 8px 96px; background: var(--surface); }
+.diff-comment input { flex: 1; }
+.review-note { padding: 10px; color: var(--faint); font-size: 12px; }
+.review-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--faint); }

@@ -11,6 +11,7 @@ import { gitInfo } from './git.ts';
 import { prepareHooks } from './hooks.ts';
 import { inShell, launch } from './launch.ts';
 import { createStore } from './store.ts';
+import { createWorkspace } from './workspace.ts';
 import { TOOL_IDS, checkTools, setupCommand } from './tools.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -62,6 +63,7 @@ else
       projects: store.projects,
       sessions: agents.sessions(),
       approvals: agents.approvals(),
+      worktrees: store.worktrees,
       settings: store.settings,
     });
     const changed = () => {
@@ -78,7 +80,9 @@ else
       note.show();
     };
     const agents = await createAgents({
+      exited: () => void workspace.sweep(),
       finished: (session: Session) => {
+        void workspace.count(session.id);
         if (store.settings.notifyDone) notify(`${texts().finished}: ${path.basename(session.project)}`, `${session.name} #${session.number}`);
       },
       gateAgy: () => store.settings.gateAgy,
@@ -88,6 +92,10 @@ else
         if (store.settings.notifyApproval) notify(`${texts().approvalNeeded}: ${path.basename(session.project)}`, `${approval.tool} ${approval.detail}`);
       },
     });
+
+    const workspace = createWorkspace({ store, agents, root: path.join(homedir(), '.meowdesk', 'worktrees'), changed });
+    void workspace.sweep();
+    setInterval(() => void workspace.sweep(), 30_000);
 
     // Yalnız kendi penceremizden gelen istekler.
     const ours = (sender: Electron.WebContents) => sender === win?.webContents;
@@ -115,12 +123,12 @@ else
       store.remove(project);
       changed();
     });
-    handle('startSession', (project: string, kind: AgentKind, custom: string, cols: number, rows: number) => {
+    handle('startSession', async (project: string, kind: AgentKind, custom: string, cols: number, rows: number) => {
       if (!store.projects.includes(project) || !AGENT_KINDS.includes(kind)) return null;
       const running = agents.sessions().filter((s) => s.project && s.kind !== 'shell' && s.status !== 'exited').length;
       if (kind !== 'shell' && running >= store.settings.maxAgents) return null;
       const command = launch(kind, custom, store.settings, hooks);
-      return command && agents.start(project, kind, command, project, cols, rows);
+      return command && workspace.start(project, kind, command, cols, rows);
     });
     handle('checkTools', () => checkTools(store.settings.paths));
     handle('runSetup', (tool: ToolId, action: 'install' | 'login', cols: number, rows: number) => {
@@ -129,6 +137,10 @@ else
       return command ? agents.start('', 'shell', { name: tool, ...inShell(command) }, homedir(), cols, rows) : null;
     });
     handle('closeSession', (id: string) => agents.close(id));
+    handle('review', (id: string) => workspace.review(id));
+    handle('merge', (id: string, message: string) => workspace.merge(id, String(message)));
+    handle('discard', (id: string) => workspace.discard(id));
+    handle('send', (id: string, text: string) => workspace.send(id, String(text)));
     handle('git', (project: string) => (store.projects.includes(project) ? gitInfo(project) : null));
     on('input', (id: string, text: string) => agents.input(id, text));
     on('resize', (id: string, cols: number, rows: number) => agents.resize(id, cols, rows));

@@ -70,7 +70,7 @@ Claude Code 2.1.345, Codex 0.177.0, agy 1.5.28 gömülü terminalde denendi; ü�
 - [x] Terminal modu: ajan listesi, bölünebilir panel, tepside çalışma.
 - [x] 3D ofisi taşı; durumları kancalara bağla, kartta onay ve mesaj akışı.
 - [x] İlk açılış sihirbazı ve ayarlar ekranı.
-- [ ] Worktree ile paralel ajanlar; diff, yorum, ana dala alma, temizlik.
+- [x] Worktree ile paralel ajanlar; diff, yorum, ana dala alma, temizlik.
 - [ ] Müdür araçları: aç, bekle, oku, sürdür; onay ve sınır.
 - [ ] Agent SDK katmanını ve sidekicks desteğini kaldır.
 - [ ] macOS imza, noter onayı, GitHub Releases ve uygulama içi güncelleme.

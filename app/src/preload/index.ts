@@ -20,6 +20,10 @@ const api: Api = {
   answer: (approval, decision) => ipcRenderer.send('answer', approval, decision),
   setSettings: (settings) => ipcRenderer.send('setSettings', settings),
   git: (project) => ipcRenderer.invoke('git', project),
+  review: (worktree) => ipcRenderer.invoke('review', worktree),
+  merge: (worktree, message) => ipcRenderer.invoke('merge', worktree, message),
+  discard: (worktree) => ipcRenderer.invoke('discard', worktree),
+  send: (session, text) => ipcRenderer.invoke('send', session, text),
   onState: (listener) => listen('state', listener),
   onData: (listener) => listen('data', listener),
 };

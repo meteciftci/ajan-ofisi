@@ -9,6 +9,7 @@ export const DEFAULTS: Settings = {
   models: { claude: '', codex: '', agy: '' },
   claudeMode: '',
   maxAgents: 8,
+  worktrees: true,
   projectRoot: '',
   notifyApproval: true,
   notifyDone: true,
@@ -38,6 +39,7 @@ export function merge(base: Partial<Settings>, change: any): Settings {
     // Bilerek bypassPermissions yok.
     claudeMode: oneOf(change.claudeMode, ['', 'default', 'acceptEdits', 'auto', 'plan'] as const, b.claudeMode),
     maxAgents: max >= 1 && max <= 32 ? max : b.maxAgents,
+    worktrees: flag(change.worktrees, b.worktrees),
     projectRoot: text(change.projectRoot, b.projectRoot),
     notifyApproval: flag(change.notifyApproval, b.notifyApproval),
     notifyDone: flag(change.notifyDone, b.notifyDone),
