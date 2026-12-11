@@ -1,0 +1,24 @@
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import type { Api } from '../shared/types.ts';
+
+function listen(channel: string, listener: (...args: any[]) => void) {
+  const wrapped = (_e: IpcRendererEvent, ...args: any[]) => listener(...args);
+  ipcRenderer.on(channel, wrapped);
+  return () => void ipcRenderer.removeListener(channel, wrapped);
+}
+
+const api: Api = {
+  getState: () => ipcRenderer.invoke('getState'),
+  addProject: () => ipcRenderer.invoke('addProject'),
+  removeProject: (project) => ipcRenderer.invoke('removeProject', project),
+  startSession: (project, kind, cols, rows) => ipcRenderer.invoke('startSession', project, kind, cols, rows),
+  closeSession: (id) => ipcRenderer.invoke('closeSession', id),
+  input: (id, data) => ipcRenderer.send('input', id, data),
+  resize: (id, cols, rows) => ipcRenderer.send('resize', id, cols, rows),
+  answer: (approval, decision) => ipcRenderer.send('answer', approval, decision),
+  setSettings: (settings) => ipcRenderer.send('setSettings', settings),
+  onState: (listener) => listen('state', listener),
+  onData: (listener) => listen('data', listener),
+};
+
+contextBridge.exposeInMainWorld('meow', api);

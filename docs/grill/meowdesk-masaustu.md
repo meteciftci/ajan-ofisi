@@ -46,7 +46,7 @@
 
 Claude Code 2.1.345, Codex 0.177.0, agy 1.5.28 gömülü terminalde denendi; üçünde de kancalardan durum geldi, karttan izin verme ve reddetme çalıştı. 3, 7 ve 8 numaralı kararlar değişmedi.
 
-- Kancalar genel ayarlara dokunmadan verildi: Claude `--settings`, Codex `.codex/hooks.json`, agy `.agents/hooks.json` (deneme klasöründe). Gerçek projelerde kancaların nasıl verileceği ayrıca tasarlanmalı.
+- Kancalar genel ayarlara dokunmadan verildi: Claude `--settings`, Codex `.codex/hooks.json`, agy `.agents/hooks.json` (deneme klasöründe). Uygulamada (`app/`) projelere dosya yazılmıyor: Claude `--settings`, Codex `-c hooks.*` (kancalara bir kez güven ister), agy `--add-dir`.
 - Codex ve agy ilk mesaja kadar olay göndermiyor; başlangıç durumu uygulamada belirlenmeli.
 - node-pty'nin `spawn-helper` dosyasına kurulumda çalıştırma izni verilmeli.
 
@@ -62,8 +62,8 @@ Claude Code 2.1.345, Codex 0.177.0, agy 1.5.28 gömülü terminalde denendi; ü�
 
 - [x] Küçük Electron denemesi: gömülü terminalde Claude, Codex, agy; kancalardan durum ve onay (Orca/Herdr kodu örnek).
 - [x] Deneme sonucuna göre açık soruları kapat, 7 ve 8 numaralı kararları gerekirse güncelle.
-- [ ] TypeScript + React + Electron iskeleti, metinler Türkçe/İngilizce dosyalarda; MIT lisans dosyası.
-- [ ] Terminal modu: ajan listesi, bölünebilir panel, tepside çalışma.
+- [x] TypeScript + React + Electron iskeleti, metinler Türkçe/İngilizce dosyalarda; MIT lisans dosyası.
+- [x] Terminal modu: ajan listesi, bölünebilir panel, tepside çalışma.
 - [ ] 3D ofisi taşı; durumları kancalara bağla, kartta onay ve mesaj akışı.
 - [ ] İlk açılış sihirbazı ve ayarlar ekranı.
 - [ ] Worktree ile paralel ajanlar; diff, yorum, ana dala alma, temizlik.

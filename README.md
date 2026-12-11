@@ -31,3 +31,11 @@ Eski bir oturuma tıklamak yalnız konuşmayı gösterir; sürdürmek için "Dev
 - Zor bir iş bitince (10+ araç ya da 2 dakikadan uzun) ve yapılacaklar tamamlanınca konfeti; 3 dakikayı aşan işte kedi terler, hata alan başını masaya koyar; yan yana gelen kediler sohbet eder.
 - Hoparlör düğmesi sesleri açar (miyav, klavye, kutlama); varsayılan kapalıdır.
 - Zil düğmesiyle tarayıcı bildirimi açılır: sekme arkadayken onay isteği ve biten iş haber verilir.
+
+## Meowdesk (masaüstü, geliştirme aşamasında)
+
+Planı [docs/grill/meowdesk-masaustu.md](docs/grill/meowdesk-masaustu.md). Şimdilik yalnız terminal modu: proje ekle, Claude / Codex / agy / düz terminal aç, onayları karttan ver. macOS'ta denendi.
+
+    cd app && npm install && npm start
+
+Pencereyi kapatmak ajanları durdurmaz; menü çubuğundaki 🐱 üzerinden çıkılır. Codex ilk açılışta uygulamanın kancaları için güven ister.
