@@ -1,8 +1,49 @@
-# Ajan Ofisi
+# Meowdesk
 
-Bu bilgisayarda çalışan yönetim arayüzü: proje seç, lead başlat, alt ajanları izle.
+Claude Code, Codex ve Antigravity ajanlarını tek pencerede yöneten masaüstü uygulaması. Bir Müdür işe alırsın; işi o böler, işçi ajanları o açar. Ajanlar 3B bir ofiste kedi olarak çalışır, istersen düz terminallerden izlersin.
 
-## Kurulum (başka bir bilgisayarda)
+> Geliştirme aşamasında. macOS'ta denendi; Windows henüz denenmedi, hazır kurulum paketi yok.
+
+![3B ofis: Müdür ve üç işçi ajan](docs/screenshots/office.png)
+
+| Müdürü işe al | Terminal modu ve onay kartı |
+| - | - |
+| ![Araç, model ve efor seçimi](docs/screenshots/hire.png) | ![Yan yana terminaller ve onay kartı](docs/screenshots/terminal.png) |
+
+![Değişiklik inceleme ve satır yorumu](docs/screenshots/review.png)
+
+<sub>Ekran görüntüleri örnek verilerle alınmıştır.</sub>
+
+## Neler yapar
+
+- **Müdür:** araç, model ve efor seçerek işe alırsın. İşçi ajan açar, bekler, raporunu ve farkını okur, ek talimat gönderir, yapılacaklar tahtasını yazar. Yeni ajan açmadan önce onayını ister (proje bazında kapatılabilir) ve eş zamanlı ajan sınırını aşamaz.
+- **Ayrı worktree:** Müdür ana klasörde, işçiler kendi git worktree'sinde (`~/.meowdesk/worktrees`) çalışır. Worktree son commit'ten açılır.
+- **İnceleme:** farkı gör, satıra yorum yazıp ajana yolla, ana dala al ya da at. Ana dala almayı yalnız sen yaparsın. İçinde alınmamış iş kalmayan worktree kendiliğinden silinir.
+- **Onay kartları:** izin isteyen komutlar ofisteki kedinin ya da terminalin üzerinde sorulur.
+- **İki mod:** 3B ofis ve 1, 2 ya da 4 bölmeli terminal.
+- **Ayarlar:** işçi modelleri, izin modu, kendi komutun, bildirimler, tema, Türkçe ve İngilizce.
+
+## Kurulum
+
+Gerekenler: Node.js 24+, git ve en az bir ajan aracı ([Claude Code](https://claude.com/claude-code), Codex ya da Antigravity). Her araç kendi aboneliğinle çalışır; uygulama şifre ya da anahtar saklamaz. İlk açılıştaki sihirbaz kurulu ve giriş yapılmış olanları gösterir.
+
+    git clone https://github.com/meteciftci/ajan-ofisi.git
+    cd ajan-ofisi/app
+    npm install
+    npm start
+
+## Bilinmesi gerekenler
+
+- Gerçek komut satırı araçları gömülü terminalde çalışır; durum ve onaylar her oturuma özel kancalarla gelir. Global araç ayarların değiştirilmez.
+- Codex ilk açılışta uygulamanın kancaları için güven ister. Antigravity, Müdür araçlarının her biri için kendi terminalinde izin sorar.
+- Pencereyi kapatmak ajanları durdurmaz; menü çubuğundaki 🐱 üzerinden çıkılır.
+- Plan ve kararlar: [docs/grill/meowdesk-masaustu.md](docs/grill/meowdesk-masaustu.md).
+
+## Web arayüzü (ilk sürüm)
+
+Depodaki ilk sürüm: tarayıcıda açılan, yalnız Claude lead'i çalıştıran yerel arayüz.
+
+### Kurulum (başka bir bilgisayarda)
 
 Gerekenler: Node.js 20+ ve Claude Code (abonelikle `claude auth login`). İsteğe bağlı: git, Codex, Antigravity (`agy`) ve sidekicks eklentisi. Kurulum hangilerinin kurulu ve giriş yapılmış olduğunu listeler, eksikler için komutu yazar; kendisi kurmaz ve giriş yapmaz. Aynı listeyi sonradan `ofisi-baslat kontrol` verir. Bu klasörü bilgisayara kopyala ya da klonla, sonra:
 
@@ -13,7 +54,7 @@ Kurulum bağımlılıkları indirir ve `ofisi-baslat` komutunu ekler. Komut sunu
 
 Projeler varsayılan olarak ev dizinindeki `Projects` klasöründen listelenir (`OFIS_ROOT` ile değişir); başka klasörler arayüzden eklenir.
 
-## Çalıştırma
+### Çalıştırma
 
     npm start
 
@@ -21,7 +62,7 @@ Terminalde yazılan `?t=` bağlantısını tarayıcıda aç. Ön koşul: `claude
 `~/Projects` altındakiler hazır listelenir; ev klasöründen başka klasör "+ Klasör ekle" ile eklenir (`OFIS_ROOT`, `OFIS_PORT` ile varsayılanlar değişir).
 Eski bir oturuma tıklamak yalnız konuşmayı gösterir; sürdürmek için "Devam et".
 
-## Bilinmesi gerekenler
+### Bilinmesi gerekenler
 
 - Lead, projenin ve kullanıcının Claude ayarlarıyla çalışır; izin isteyen araçlar ekrana düşer.
 - Kullanım limitleri 5 dakikada bir her aracın kendisinden okunur (Claude: Agent SDK'nın deneysel kullanım sorgusu, Codex: `codex app-server`, Gemini: `agy -p /usage`); model çağrılmaz, eklenti gerekmez. Kurulu olmayan araç görünmez.
@@ -32,16 +73,6 @@ Eski bir oturuma tıklamak yalnız konuşmayı gösterir; sürdürmek için "Dev
 - Hoparlör düğmesi sesleri açar (miyav, klavye, kutlama); varsayılan kapalıdır.
 - Zil düğmesiyle tarayıcı bildirimi açılır: sekme arkadayken onay isteği ve biten iş haber verilir.
 
-## Meowdesk (masaüstü, geliştirme aşamasında)
+## Lisans
 
-Planı [docs/grill/meowdesk-masaustu.md](docs/grill/meowdesk-masaustu.md). İki mod var: 3D ofis ve terminal. Proje ekle, Claude / Codex / agy / düz terminal aç, onayları karttan ver. Projede ilk açılan ajan ofiste Müdür olur. İlk açılışta kurulum ekranı araçları ve girişleri denetler; ayarlardan model, izin modu, kendi ajanın, bildirim ve tema seçilir. macOS'ta denendi.
-
-Müdür ana klasörde, işçiler kendi git worktree'sinde (`~/.meowdesk/worktrees`) çalışır; kapatılabilir. Değişiklikleri inceleyip satırlara yorum yazar, ana dala alır ya da atarsın. Ana dala alınan ya da içinde alınmamış iş kalmayan worktree kendiliğinden silinir.
-
-**Müdürü işe al** düğmesiyle Claude, Codex ya da Antigravity'yi, modelini ve eforunu seçersin. Müdür işçi ajan açar, bekler, raporunu ve farkını okur, ek talimat gönderir ve ofisteki yapılacaklar tahtasını yazar. Yeni ajan açarken onayını ister (Ayarlar'dan proje bazında kapatılabilir) ve ayarlardaki eş zamanlı ajan sınırını aşamaz; ana dala almayı yalnız sen yaparsın.
-
-Claude, OpenAI ve Gemini adları ve işaretleri sahiplerine aittir; yalnız ilgili aracı tanıtmak için kullanılır. İşaret çizimleri [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT) paketindendir.
-
-    cd app && npm install && npm start
-
-Pencereyi kapatmak ajanları durdurmaz; menü çubuğundaki 🐱 üzerinden çıkılır. Codex ilk açılışta uygulamanın kancaları için güven ister.
+[MIT](LICENSE). Claude, OpenAI ve Gemini adları ve işaretleri sahiplerine aittir; yalnız ilgili aracı tanıtmak için kullanılır. İşaret çizimleri [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT) paketindendir.
