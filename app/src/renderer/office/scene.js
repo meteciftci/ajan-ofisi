@@ -1882,7 +1882,7 @@ function main() {
         row.append(action('primary', 'İzin ver', () => send('office:answer', { id: ap.id, kind: 'allow' })));
         if (ap.remember) row.append(action('', 'Bu oturumda sorma', () => send('office:answer', { id: ap.id, kind: 'always' })));
         row.append(action('danger', 'Reddet', () => send('office:answer', { id: ap.id, kind: 'deny' })));
-        row.append(action('', 'Terminale bırak', () => send('office:answer', { id: ap.id, kind: 'terminal' })));
+        if (!ap.app) row.append(action('', 'Terminale bırak', () => send('office:answer', { id: ap.id, kind: 'terminal' })));
       }
       box.append(el('p', 'mono', ap.text), row);
       return box;

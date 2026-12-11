@@ -3,12 +3,12 @@ import type { Approval, GitInfo, Session } from '../../shared/types.ts';
 
 const DESKS = ['backend', 'frontend', 'test'];
 
-const asks = (approvals: Approval[]) => approvals.map((a) => ({ id: a.id, text: `${a.tool} ${a.detail}`.slice(0, 160) }));
+const asks = (approvals: Approval[]) => approvals.map((a) => ({ id: a.id, app: a.app, text: `${a.tool} ${a.detail}`.slice(0, 160) }));
 
 export function officeData(project: string | null, sessions: Session[], approvals: Approval[], git: GitInfo | null, manager: string) {
   const agents = sessions.filter((s) => s.kind !== 'shell' && s.status !== 'exited');
-  // Müdür: ana klasörde çalışan ajan; yoksa en önce açılan.
-  const boss = agents.find((s) => !s.worktree) ?? agents[0];
+  // Müdür: araçları verilen ajan; yoksa ana klasördeki, o da yoksa en önce açılan.
+  const boss = agents.find((s) => s.lead) ?? agents.find((s) => !s.worktree) ?? agents[0];
 
   const actors = agents.flatMap((s) => {
     const lead = s === boss;
@@ -16,7 +16,8 @@ export function officeData(project: string | null, sessions: Session[], approval
     const mine = approvals.filter((a) => a.session === s.id);
     const own = mine.filter((a) => !a.subagent);
     const working = s.status === 'working' || (s.status === 'waiting' && !own.length && mine.length > 0);
-    const status = working ? 'running' : s.status === 'waiting' ? 'waiting' : s.status === 'done' && !lead ? 'completed' : 'idle';
+    // Bekleyen onay her şeyden önce gelir: uygulamanın sorusunda Müdür çalışmayı sürdürür.
+    const status = own.length ? 'waiting' : working ? 'running' : s.status === 'waiting' ? 'waiting' : s.status === 'done' && !lead ? 'completed' : 'idle';
     const main = {
       id: lead ? `lead:${s.id}` : s.id,
       session: s.id,

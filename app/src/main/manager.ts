@@ -1,0 +1,174 @@
+// Müdür'ün araçları: ajan aç, bekle, raporunu ve farkını oku, talimat gönder, yapılacakları yaz.
+import type { FileDiff, Session } from '../shared/types.ts';
+import type { Server, Tool } from './mcp.ts';
+
+export type WorkerKind = 'claude' | 'codex' | 'agy';
+const KINDS: WorkerKind[] = ['claude', 'codex', 'agy'];
+const MAX_DIFF = 60_000;
+
+export interface Deps {
+  sessions: () => Session[];
+  newId: () => string;
+  room: (pending: number) => boolean;
+  autoApprove: (project: string) => boolean;
+  ask: (session: Session, tool: string, detail: string, answer: (allowed: boolean) => void) => void;
+  open: (project: string, kind: WorkerKind, task: string, id: string) => Promise<void>;
+  diff: (worktree: string) => Promise<FileDiff[] | null>;
+  send: (session: string, text: string) => boolean;
+  changed: () => void;
+}
+
+interface Request {
+  id: string;
+  lead: string;
+  kind: WorkerKind;
+  state: 'waiting-approval' | 'starting' | 'rejected' | 'failed';
+}
+
+const text = (description: string) => ({ type: 'string', description });
+const schema = (properties: object, required: string[] = []) => ({ type: 'object', properties, required });
+
+export const TOOLS: Tool[] = [
+  {
+    name: 'open_agent',
+    description:
+      'Start a worker agent on a task. It works in its own git worktree made from the last commit (commit first if it needs your uncommitted work). The user may have to approve it. Returns the worker id.',
+    inputSchema: schema({ kind: { type: 'string', enum: KINDS }, task: text('Complete, self-contained instructions for the worker') }, ['kind', 'task']),
+  },
+  { name: 'list_agents', description: 'List the other agents of this project with their status.', inputSchema: schema({}) },
+  {
+    name: 'wait_agents',
+    description: 'Wait up to 50 seconds until one of the workers is no longer busy. Call again if they are still working.',
+    inputSchema: schema({ ids: { type: 'array', items: { type: 'string' }, description: 'Workers to wait for; all when empty' } }),
+  },
+  { name: 'read_agent', description: "Read a worker's task, last reply and recent tool calls. agy workers report no reply text: use read_diff.", inputSchema: schema({ id: text('Worker id') }, ['id']) },
+  { name: 'read_diff', description: "Read the changes in a worker's worktree. You cannot merge them: the user reviews and merges in the app.", inputSchema: schema({ id: text('Worker id') }, ['id']) },
+  { name: 'send_message', description: 'Send follow-up instructions to a worker that has finished and is waiting.', inputSchema: schema({ id: text('Worker id'), text: text('Message') }, ['id', 'text']) },
+  {
+    name: 'todo_write',
+    description: "Replace the to-do list on the office whiteboard. Use it for multi-step work and keep it current.",
+    inputSchema: schema(
+      { todos: { type: 'array', items: schema({ content: text('Item'), status: { type: 'string', enum: ['pending', 'in_progress', 'completed'] } }, ['content', 'status']) } },
+      ['todos'],
+    ),
+  },
+];
+
+export const INSTRUCTIONS = `You are the manager in Meowdesk, a desktop app that runs coding agents side by side. The user talks to you. For work that can be split, start worker agents with open_agent, follow them with wait_agents, check their results with read_agent and read_diff, and send corrections with send_message. Verify results yourself before reporting. Only the user merges worker changes into the main branch, from the review screen in the app. For multi-step work keep the whiteboard current with todo_write. Do small tasks yourself.`;
+
+export function createManager(deps: Deps) {
+  const requests = new Map<string, Request>();
+  const sending = new Set<string>();
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  const workers = (lead: Session) => deps.sessions().filter((s) => s.project === lead.project && s.id !== lead.id && s.kind !== 'shell');
+
+  function status(lead: Session, id: string) {
+    const session = workers(lead).find((s) => s.id === id);
+    if (session) {
+      if (sending.has(id)) return 'working';
+      return session.status === 'waiting' ? 'waiting for the user to approve a command' : session.status === 'ready' ? 'starting' : session.status;
+    }
+    const request = requests.get(id);
+    return request?.lead === lead.id ? request.state.replace('-', ' for ') : 'unknown id or closed';
+  }
+  const busy = (value: string) => value === 'working' || value === 'starting' || value.startsWith('waiting');
+  const ids = (lead: Session) => [
+    ...new Set([...workers(lead).map((s) => s.id), ...[...requests.values()].filter((r) => r.lead === lead.id).map((r) => r.id)]),
+  ];
+  const line = (lead: Session, id: string) => {
+    const session = workers(lead).find((s) => s.id === id);
+    const label = session ? `${session.name} #${session.number}` : requests.get(id)?.kind;
+    return `${id}  ${label ?? ''}  ${status(lead, id)}`;
+  };
+  const worker = (lead: Session, id: unknown) => {
+    const session = workers(lead).find((s) => s.id === id);
+    if (!session) throw new Error(`No running worker with id ${id}: ${status(lead, String(id))}`);
+    return session;
+  };
+
+  async function call(lead: Session, name: string, args: any): Promise<string> {
+    if (name === 'open_agent') {
+      const kind = args.kind as WorkerKind;
+      const task = String(args.task ?? '').trim().slice(0, 8000);
+      if (!KINDS.includes(kind) || !task) throw new Error('kind must be claude, codex or agy and task must not be empty');
+      const queued = [...requests.values()].filter((r) => r.state === 'waiting-approval' || r.state === 'starting').length;
+      if (!deps.room(queued)) throw new Error('The concurrent agent limit is reached. Wait for a worker to finish and ask the user to close it.');
+
+      const request: Request = { id: deps.newId(), lead: lead.id, kind, state: 'starting' };
+      requests.set(request.id, request);
+      const open = () => {
+        request.state = 'starting';
+        return deps.open(lead.project, kind, task, request.id).then(
+          () => void requests.delete(request.id),
+          () => void (request.state = 'failed'),
+        );
+      };
+      if (deps.autoApprove(lead.project)) {
+        await open();
+        return `Started worker ${request.id}: ${status(lead, request.id)}`;
+      }
+      request.state = 'waiting-approval';
+      deps.ask(lead, 'open_agent', `${kind}: ${task}`, (allowed) => {
+        if (allowed) void open();
+        else request.state = 'rejected';
+      });
+      return `Worker ${request.id} is waiting for the user's approval. Use wait_agents.`;
+    }
+
+    if (name === 'list_agents') return ids(lead).map((id) => line(lead, id)).join('\n') || 'No other agents.';
+
+    if (name === 'wait_agents') {
+      const targets: string[] = Array.isArray(args.ids) && args.ids.length ? args.ids.map(String) : ids(lead);
+      if (!targets.length) return 'No other agents.';
+      const until = Date.now() + 50_000;
+      while (Date.now() < until && targets.every((id) => busy(status(lead, id)))) await pause(500);
+      return targets.map((id) => line(lead, id)).join('\n');
+    }
+
+    if (name === 'read_agent') {
+      const session = worker(lead, args.id);
+      const last = (kind: string) => session.timeline.findLast((e) => e.kind === kind)?.text;
+      const tools = session.timeline.filter((e) => e.kind === 'tool').slice(-15).map((e) => `- ${e.text}`);
+      return [
+        line(lead, session.id),
+        `Task:\n${session.timeline.find((e) => e.kind === 'prompt')?.text ?? '(unknown)'}`,
+        `Last reply:\n${last('reply') ?? '(none)'}`,
+        `Recent tool calls:\n${tools.join('\n') || '(none)'}`,
+      ].join('\n\n');
+    }
+
+    if (name === 'read_diff') {
+      const session = worker(lead, args.id);
+      const files = session.worktree ? await deps.diff(session.worktree) : null;
+      if (!files) return 'This worker shares the main folder: inspect the changes with git yourself.';
+      if (!files.length) return 'No changes.';
+      const body = files
+        .map((f) => `=== ${f.path} (+${f.added} -${f.removed})\n${f.lines.map((l) => (l.type === '@' ? l.text : l.type + l.text)).join('\n')}`)
+        .join('\n\n');
+      return body.length > MAX_DIFF ? `${body.slice(0, MAX_DIFF)}\n… (cut)` : body;
+    }
+
+    if (name === 'send_message') {
+      const session = worker(lead, args.id);
+      if (!deps.send(session.id, String(args.text ?? ''))) throw new Error('The worker is not waiting for input yet. Use wait_agents.');
+      // Aracın "çalışıyor" bildirmesi biraz sürer; bekleyen Müdür eski "bitti"yi görmesin.
+      sending.add(session.id);
+      setTimeout(() => sending.delete(session.id), 5000);
+      return 'Sent.';
+    }
+
+    if (name === 'todo_write') {
+      if (!Array.isArray(args.todos)) throw new Error('todos must be a list');
+      lead.todos = args.todos.slice(0, 30).map((t: any) => ({ content: String(t?.content ?? '').slice(0, 300), status: String(t?.status ?? 'pending') }));
+      deps.changed();
+      return 'Whiteboard updated.';
+    }
+
+    throw new Error(`Unknown tool ${name}`);
+  }
+
+  return {
+    server: (lead: Session): Server => ({ instructions: INSTRUCTIONS, tools: TOOLS, call: (name, args) => call(lead, name, args) }),
+  };
+}

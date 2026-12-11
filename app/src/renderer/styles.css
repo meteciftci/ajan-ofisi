@@ -400,3 +400,4 @@ dialog.modal:focus { outline: none; }
 .diff-comment input { flex: 1; }
 .review-note { padding: 10px; color: var(--faint); font-size: 12px; }
 .review-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--faint); }
+.lead-tag { flex: none; padding: 1px 5px; font-size: 10px; border-radius: 4px; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }

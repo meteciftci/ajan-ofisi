@@ -8,6 +8,8 @@ import type { Launch } from './launch.ts';
 import { WAIT_SECONDS, describe, needsAnswer, record, reply } from './hooks.ts';
 
 interface Options {
+  // Müdür'ün MCP istekleri; cevap yoksa null.
+  mcp: (session: Session, message: unknown) => Promise<object | null>;
   // Terminal süreci gerçekten kapandığında.
   exited: (id: string) => void;
   finished: (session: Session) => void;
@@ -21,7 +23,7 @@ interface Options {
 const cleanEnv = () =>
   Object.fromEntries(Object.entries(process.env).filter(([k]) => k === 'CLAUDE_CONFIG_DIR' || !/^(CLAUDE|ANTHROPIC)/.test(k)));
 
-export async function createAgents({ exited, finished, gateAgy, changed, data, asked }: Options) {
+export async function createAgents({ mcp, exited, finished, gateAgy, changed, data, asked }: Options) {
   const token = randomBytes(24).toString('hex');
   const sessions = new Map<string, Session>();
   const terminals = new Map<string, pty.IPty>();
@@ -30,7 +32,8 @@ export async function createAgents({ exited, finished, gateAgy, changed, data, a
 
   const server = createServer((req, res) => {
     const session = sessions.get(String(req.headers['x-session']));
-    if (req.method !== 'POST' || req.headers['x-token'] !== token || !session) return void res.writeHead(403).end();
+    if (req.headers['x-token'] !== token || !session) return void res.writeHead(403).end();
+    if (req.method !== 'POST') return void res.writeHead(405).end();
     let body = '';
     req.on('data', (c) => {
       body += c;
@@ -42,6 +45,12 @@ export async function createAgents({ exited, finished, gateAgy, changed, data, a
         payload = JSON.parse(body);
       } catch {}
       const event = req.url!.slice(1);
+      if (event === 'mcp') {
+        if (!session.lead) return void res.writeHead(403).end();
+        return void mcp(session, payload).then((answer) =>
+          answer ? res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(answer)) : res.writeHead(202).end(),
+        );
+      }
       const wait = needsAnswer(session.kind, event, describe(session.kind, event, payload).tool, gateAgy());
       const info = record(session, event, payload, wait);
       if (event === 'Stop') finished(session);
@@ -73,12 +82,30 @@ export async function createAgents({ exited, finished, gateAgy, changed, data, a
     for (const p of [...pending.values()]) if (p.session === id) p.done();
   }
 
+  const newId = () => randomBytes(8).toString('hex');
+
   return {
+    url,
+    token,
+    newId,
+    // Uygulamanın kendi onay kartı (kancadan gelmeyen).
+    ask(session: Session, tool: string, detail: string, answer: (allowed: boolean) => void) {
+      const approval = { id: newId(), session: session.id, app: true, tool, detail };
+      const done = (decision: Decision = null) => {
+        if (!pending.delete(approval.id)) return;
+        clearTimeout(timer);
+        answer(decision === 'allow');
+        changed();
+      };
+      const timer = setTimeout(done, WAIT_SECONDS * 1000);
+      pending.set(approval.id, { ...approval, done });
+      asked(session, approval);
+      changed();
+    },
     sessions: () => [...sessions.values()],
     approvals: (): Approval[] => [...pending.values()].map(({ done, ...rest }) => rest),
 
-    start(project: string, kind: AgentKind, { name, file, args }: Launch, cwd: string, cols: number, rows: number) {
-      const id = randomBytes(8).toString('hex');
+    start(project: string, kind: AgentKind, { name, file, args }: Launch, cwd: string, cols: number, rows: number, id = newId()) {
       const term = pty.spawn(file, args, {
         name: 'xterm-256color',
         cols,

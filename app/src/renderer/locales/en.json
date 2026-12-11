@@ -122,5 +122,8 @@
   "binaryFile": "Binary file; content not shown.",
   "truncatedFile": "The file is very long; only the start is shown.",
   "removeComment": "Remove comment",
-  "refresh": "Refresh"
+  "refresh": "Refresh",
+  "openAgent": "The manager wants to start an agent",
+  "askSpawn": "Ask before spawning",
+  "askSpawnHint": "The manager asks for your approval before starting a new agent in this project."
 }

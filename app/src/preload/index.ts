@@ -24,6 +24,7 @@ const api: Api = {
   merge: (worktree, message) => ipcRenderer.invoke('merge', worktree, message),
   discard: (worktree) => ipcRenderer.invoke('discard', worktree),
   send: (session, text) => ipcRenderer.invoke('send', session, text),
+  setAutoApprove: (project, on) => ipcRenderer.send('setAutoApprove', project, on),
   onState: (listener) => listen('state', listener),
   onData: (listener) => listen('data', listener),
 };

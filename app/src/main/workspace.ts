@@ -1,8 +1,9 @@
-// Ajanları worktree'lerle eşler: nerede açılacağı, ne zaman silineceği.
+// Ajanları açar ve worktree'lerle eşler: nerede çalışacağı, ne zaman silineceği.
 // Git işlemleri sırayla yürür; tarama yarım bir birleştirmenin üstüne gelmez.
 import type { AgentKind, MergeError, Review, Worktree } from '../shared/types.ts';
 import type { createAgents } from './agents.ts';
-import type { Launch } from './launch.ts';
+import { launch } from './launch.ts';
+import type { prepareMcp } from './mcp.ts';
 import type { createStore } from './store.ts';
 import { changedFiles, createWorktree, diffWorktree, disposable, mergeWorktree, removeWorktree, targetBranch } from './worktrees.ts';
 
@@ -10,10 +11,12 @@ interface Options {
   store: ReturnType<typeof createStore>;
   agents: Awaited<ReturnType<typeof createAgents>>;
   root: string;
+  hooks: Parameters<typeof launch>[3];
+  mcp: ReturnType<typeof prepareMcp>;
   changed: () => void;
 }
 
-export function createWorkspace({ store, agents, root, changed }: Options) {
+export function createWorkspace({ store, agents, root, hooks, mcp, changed }: Options) {
   let queue: Promise<unknown> = Promise.resolve();
   const serial = <T>(job: () => Promise<T>): Promise<T> => {
     const next = queue.then(job);
@@ -32,16 +35,20 @@ export function createWorkspace({ store, agents, root, changed }: Options) {
 
   return {
     // İlk ajan (Müdür) ve düz terminal ana klasörde; ötekiler kendi worktree'sinde.
-    start: (project: string, kind: AgentKind, command: Launch, cols: number, rows: number) =>
+    start: (project: string, kind: AgentKind, custom: string, cols: number, rows: number, task = '', id = agents.newId()) =>
       serial(async () => {
         const taken = agents.sessions().some((s) => s.project === project && s.kind !== 'shell' && s.status !== 'exited' && !s.worktree);
+        const lead = !taken && !task && (kind === 'claude' || kind === 'codex' || kind === 'agy');
+        const command = launch(kind, custom, store.settings, hooks, { task, tools: lead ? mcp.args(kind, id) : [] });
+        if (!command) return null;
         const own =
           store.settings.worktrees && kind !== 'shell' && taken
             ? await createWorktree(project, root, kind).catch(() => null)
             : null;
-        const id = agents.start(project, kind, command, own?.path ?? project, cols, rows);
+        agents.start(project, kind, command, own?.path ?? project, cols, rows, id);
+        const session = agents.sessions().find((s) => s.id === id)!;
+        session.lead = lead;
         if (own) {
-          const session = agents.sessions().find((s) => s.id === id)!;
           session.worktree = own.id;
           store.worktrees.push({ ...own, session: id, files: 0, label: `${command.name} #${session.number}` });
           store.save();

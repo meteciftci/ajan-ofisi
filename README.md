@@ -38,6 +38,8 @@ Planı [docs/grill/meowdesk-masaustu.md](docs/grill/meowdesk-masaustu.md). İki 
 
 Müdür ana klasörde, sonraki ajanlar kendi git worktree'sinde (`~/.meowdesk/worktrees`) çalışır; kapatılabilir. Değişiklikleri inceleyip satırlara yorum yazar, ana dala alır ya da atarsın. Ana dala alınan ya da içinde alınmamış iş kalmayan worktree kendiliğinden silinir.
 
+Projede ilk açılan Claude, Codex ya da agy ajanı Müdür'dür: işçi ajan açar, bekler, raporunu ve farkını okur, ek talimat gönderir ve ofisteki yapılacaklar tahtasını yazar. Yeni ajan açarken onayını ister (proje bazında kapatılabilir) ve ayarlardaki eş zamanlı ajan sınırını aşamaz; ana dala almayı yalnız sen yaparsın.
+
 Claude, OpenAI ve Gemini adları ve işaretleri sahiplerine aittir; yalnız ilgili aracı tanıtmak için kullanılır. İşaret çizimleri [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT) paketindendir.
 
     cd app && npm install && npm start

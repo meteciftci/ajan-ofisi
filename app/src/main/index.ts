@@ -9,7 +9,9 @@ import { createAgents } from './agents.ts';
 import { fixPath } from './env.ts';
 import { gitInfo } from './git.ts';
 import { prepareHooks } from './hooks.ts';
-import { inShell, launch } from './launch.ts';
+import { inShell } from './launch.ts';
+import { createManager } from './manager.ts';
+import { handle as answerMcp, prepareMcp } from './mcp.ts';
 import { createStore } from './store.ts';
 import { createWorkspace } from './workspace.ts';
 import { TOOL_IDS, checkTools, setupCommand } from './tools.ts';
@@ -64,6 +66,7 @@ else
       sessions: agents.sessions(),
       approvals: agents.approvals(),
       worktrees: store.worktrees,
+      autoApprove: store.autoApprove,
       settings: store.settings,
     });
     const changed = () => {
@@ -80,7 +83,11 @@ else
       note.show();
     };
     const agents = await createAgents({
-      exited: () => void workspace.sweep(),
+      mcp: (session, message) => answerMcp(message, manager.server(session)),
+      exited: (id) => {
+        mcp.forget(id);
+        void workspace.sweep();
+      },
       finished: (session: Session) => {
         void workspace.count(session.id);
         if (store.settings.notifyDone) notify(`${texts().finished}: ${path.basename(session.project)}`, `${session.name} #${session.number}`);
@@ -93,7 +100,24 @@ else
       },
     });
 
-    const workspace = createWorkspace({ store, agents, root: path.join(homedir(), '.meowdesk', 'worktrees'), changed });
+    const mcp = prepareMcp(path.join(data, 'manager'), agents.url, agents.token);
+    const workspace = createWorkspace({ store, agents, hooks, mcp, root: path.join(homedir(), '.meowdesk', 'worktrees'), changed });
+    // Eş zamanlı ajan sınırı; "pending" henüz açılmamış istekleri sayar.
+    const room = (pending = 0) =>
+      agents.sessions().filter((s) => s.project && s.kind !== 'shell' && s.status !== 'exited').length + pending < store.settings.maxAgents;
+    const manager = createManager({
+      sessions: agents.sessions,
+      newId: agents.newId,
+      room,
+      autoApprove: (project) => store.autoApprove.includes(project),
+      ask: agents.ask,
+      open: async (project, kind, task, id) => {
+        if (!room() || !(await workspace.start(project, kind, '', 100, 30, task, id))) throw new Error('could not start');
+      },
+      diff: async (worktree) => (await workspace.review(worktree))?.files ?? null,
+      send: workspace.send,
+      changed,
+    });
     void workspace.sweep();
     setInterval(() => void workspace.sweep(), 30_000);
 
@@ -125,10 +149,8 @@ else
     });
     handle('startSession', async (project: string, kind: AgentKind, custom: string, cols: number, rows: number) => {
       if (!store.projects.includes(project) || !AGENT_KINDS.includes(kind)) return null;
-      const running = agents.sessions().filter((s) => s.project && s.kind !== 'shell' && s.status !== 'exited').length;
-      if (kind !== 'shell' && running >= store.settings.maxAgents) return null;
-      const command = launch(kind, custom, store.settings, hooks);
-      return command && workspace.start(project, kind, command, cols, rows);
+      if (kind !== 'shell' && !room()) return null;
+      return workspace.start(project, kind, String(custom), cols, rows);
     });
     handle('checkTools', () => checkTools(store.settings.paths));
     handle('runSetup', (tool: ToolId, action: 'install' | 'login', cols: number, rows: number) => {
@@ -147,6 +169,11 @@ else
     on('answer', (id: string, decision: Decision) =>
       agents.answer(id, decision === 'allow' || decision === 'deny' ? decision : null),
     );
+    on('setAutoApprove', (project: string, enabled: boolean) => {
+      if (!store.projects.includes(project)) return;
+      store.setAutoApprove(project, enabled === true);
+      changed();
+    });
     on('setSettings', (change: Partial<Settings>) => {
       store.update(change);
       buildTray();

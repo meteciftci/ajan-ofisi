@@ -4,7 +4,7 @@ import type { Settings, Worktree } from '../shared/types.ts';
 import { merge } from './settings.ts';
 
 export function createStore(file: string, language: Settings['language']) {
-  let saved: { projects?: string[]; settings?: Partial<Settings>; worktrees?: Worktree[] } = {};
+  let saved: { projects?: string[]; settings?: Partial<Settings>; worktrees?: Worktree[]; autoApprove?: string[] } = {};
   try {
     saved = JSON.parse(readFileSync(file, 'utf8'));
   } catch {}
@@ -12,12 +12,20 @@ export function createStore(file: string, language: Settings['language']) {
   let settings = merge(merge({ language }, {}), saved.settings ?? {});
   // Açılışta hiçbir oturum canlı değildir.
   const worktrees = (saved.worktrees ?? []).map((w) => ({ ...w, session: '' }));
-  const save = () => writeFileSync(file, JSON.stringify({ projects, settings, worktrees }, null, 2), { mode: 0o600 });
+  const autoApprove = (saved.autoApprove ?? []).filter((p) => typeof p === 'string');
+  const save = () => writeFileSync(file, JSON.stringify({ projects, settings, worktrees, autoApprove }, null, 2), { mode: 0o600 });
 
   return {
     projects,
     worktrees,
+    autoApprove,
     save,
+    setAutoApprove(project: string, on: boolean) {
+      const i = autoApprove.indexOf(project);
+      if (i >= 0) autoApprove.splice(i, 1);
+      if (on) autoApprove.push(project);
+      save();
+    },
     get settings() {
       return settings;
     },

@@ -122,5 +122,8 @@
   "binaryFile": "İkili dosya; içeriği gösterilmiyor.",
   "truncatedFile": "Dosya çok uzun; yalnız başı gösteriliyor.",
   "removeComment": "Yorumu sil",
-  "refresh": "Yenile"
+  "refresh": "Yenile",
+  "openAgent": "Müdür yeni ajan açmak istiyor",
+  "askSpawn": "Ajan açarken sor",
+  "askSpawnHint": "Müdür bu projede yeni ajan açmadan önce onayını ister."
 }

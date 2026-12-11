@@ -219,6 +219,7 @@ export function App() {
                         <i className={`state-dot ${s.status}`} />
                         <Logo kind={s.kind} size={13} />
                         <span className="row-name">{title(s)}</span>
+                        {s.lead && <span className="lead-tag">{t.manager}</span>}
                         <Status status={s.status} t={t} />
                       </span>
                       {s.activity && <small className="activity">{s.activity}</small>}
@@ -236,6 +237,16 @@ export function App() {
               <label className="worktree-toggle" title={t.worktreeHint}>
                 <input type="checkbox" role="switch" className="switch" checked={state.settings.worktrees} onChange={(e) => window.meow.setSettings({ worktrees: e.target.checked })} />
                 {t.worktreeToggle}
+              </label>
+              <label className="worktree-toggle" title={t.askSpawnHint}>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="switch"
+                  checked={!state.autoApprove.includes(project)}
+                  onChange={(e) => window.meow.setAutoApprove(project, !e.target.checked)}
+                />
+                {t.askSpawn}
               </label>
             </section>
           )}

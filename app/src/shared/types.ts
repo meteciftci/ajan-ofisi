@@ -84,6 +84,8 @@ export interface Session {
   name: string;
   // Kurulum ve giriş terminallerinde boştur.
   project: string;
+  // Müdür araçları verilmiş ajan.
+  lead?: boolean;
   // Kendi worktree'sinde çalışıyorsa kimliği.
   worktree?: string;
   number: number;
@@ -101,6 +103,8 @@ export interface Approval {
   session: string;
   // İzni isteyen alt ajan; ana ajan istiyorsa boş.
   subagent?: string;
+  // Uygulamanın kendi sorusu: terminalde karşılığı yoktur.
+  app?: boolean;
   tool: string;
   detail: string;
 }
@@ -135,6 +139,8 @@ export interface State {
   sessions: Session[];
   approvals: Approval[];
   worktrees: Worktree[];
+  // Müdür'ün sormadan ajan açabildiği projeler.
+  autoApprove: string[];
   settings: Settings;
 }
 
@@ -151,6 +157,7 @@ export interface Api {
   resize(id: string, cols: number, rows: number): void;
   answer(approval: string, decision: Decision): void;
   setSettings(settings: Partial<Settings>): void;
+  setAutoApprove(project: string, on: boolean): void;
   git(project: string): Promise<GitInfo | null>;
   review(worktree: string): Promise<Review | null>;
   merge(worktree: string, message: string): Promise<MergeError | null>;
