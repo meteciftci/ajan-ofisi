@@ -1,6 +1,6 @@
 {
   "projects": "Projects",
-  "addProject": "+ Add folder",
+  "addProject": "Add folder",
   "removeProject": "Remove project from list",
   "confirmRemove": "Remove the project from the list and stop its agents? No files are touched.",
   "agents": "Agents",
@@ -81,5 +81,24 @@
   "themeLight": "Light",
   "themeSystem": "System",
   "rerunSetup": "Open the setup screen",
-  "language": "Language"
+  "language": "Language",
+  "newAgent": "New agent",
+  "welcomeTitle": "The office is empty",
+  "emptyPaneTitle": "Empty pane",
+  "closeDialog": "Close",
+  "modelsTitle": "Models",
+  "behaviourTitle": "Behaviour",
+  "toolsTitle": "Status",
+  "remove": "Remove",
+  "notifyApprovalHint": "Shows a system notification when an agent asks for permission.",
+  "notifyDoneHint": "Lets you know when an agent finishes its work.",
+  "officeSoundsHint": "Meows and keyboard sounds in the 3D office.",
+  "rerunSetupHint": "Install tools again or sign in.",
+  "open": "Open",
+  "setupToolsTitle": "Tools",
+  "setupToolsHint": "Install and sign-in buttons run the command in a visible terminal below.",
+  "setupLater": "You can also do this later in Settings.",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "resetView": "Reset view"
 }

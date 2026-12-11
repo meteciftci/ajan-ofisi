@@ -1,6 +1,6 @@
 {
   "projects": "Projeler",
-  "addProject": "+ Klasör ekle",
+  "addProject": "Klasör ekle",
   "removeProject": "Projeyi listeden kaldır",
   "confirmRemove": "Proje listeden kaldırılsın ve ajanları durdurulsun mu? Dosyalara dokunulmaz.",
   "agents": "Ajanlar",
@@ -81,5 +81,24 @@
   "themeLight": "Açık",
   "themeSystem": "Sistem",
   "rerunSetup": "Kurulum ekranını aç",
-  "language": "Dil"
+  "language": "Dil",
+  "newAgent": "Yeni ajan",
+  "welcomeTitle": "Ofis henüz boş",
+  "emptyPaneTitle": "Boş bölme",
+  "closeDialog": "Kapat",
+  "modelsTitle": "Modeller",
+  "behaviourTitle": "Davranış",
+  "toolsTitle": "Durum",
+  "remove": "Kaldır",
+  "notifyApprovalHint": "Bir ajan izin isterken sistem bildirimi gösterilir.",
+  "notifyDoneHint": "Bir ajan işini bitirince haber verilir.",
+  "officeSoundsHint": "3D ofiste miyavlar ve klavye sesleri.",
+  "rerunSetupHint": "Araçları yeniden kur ya da giriş yap.",
+  "open": "Aç",
+  "setupToolsTitle": "Araçlar",
+  "setupToolsHint": "Kur ya da giriş yap düğmeleri komutu aşağıda görünür bir terminalde çalıştırır.",
+  "setupLater": "Bunları sonra Ayarlar'dan da yapabilirsin.",
+  "zoomIn": "Yakınlaş",
+  "zoomOut": "Uzaklaş",
+  "resetView": "Görünümü sıfırla"
 }

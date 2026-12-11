@@ -25,7 +25,9 @@ function createWindow() {
     minWidth: 900,
     minHeight: 560,
     title: 'Meowdesk',
-    backgroundColor: '#16161c',
+    backgroundColor: '#0e0f13',
+    // macOS'ta başlık çubuğu arayüzün içine katlanır; trafik ışıkları kenar çubuğunda durur.
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 16, y: 15 } } : {}),
     webPreferences: { preload: path.join(HERE, '../preload/index.cjs'), contextIsolation: true, sandbox: true },
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

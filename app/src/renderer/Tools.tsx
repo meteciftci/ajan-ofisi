@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ToolId, ToolStatus } from '../shared/types.ts';
 import type { Texts } from './App.tsx';
+import { Icon } from './Icons.tsx';
 import { TerminalHost } from './Pane.tsx';
 
 const NAMES: Record<ToolId, string> = { claude: 'Claude Code', codex: 'Codex', agy: 'Antigravity (agy)', git: 'git' };
@@ -22,33 +23,62 @@ export function Tools({ t }: { t: Texts }) {
   const run = async (tool: ToolId, action: 'install' | 'login') => setTerminal(await window.meow.runSetup(tool, action, 90, 14));
 
   return (
-    <>
-      {!tools && <p className="hint-text">{t.checking}</p>}
-      {tools?.map((tool) => (
-        <div className="tool" key={tool.id}>
-          <b>{NAMES[tool.id]}</b>
-          <span className={`status ${tool.installed ? 'done' : ''}`}>{tool.installed ? t.installed : t.missing}</span>
-          {tool.loggedIn !== null && (
-            <span className={`status ${tool.loggedIn ? 'done' : 'waiting'}`}>{tool.loggedIn ? t.loggedIn : t.loggedOut}</span>
-          )}
-          <span className="grow">{tool.version}</span>
-          {!tool.installed && <button onClick={() => void run(tool.id, 'install')}>{t.install}</button>}
-          {tool.installed && tool.login && !tool.loggedIn && <button onClick={() => void run(tool.id, 'login')}>{t.login}</button>}
-          {!tool.installed && <code>{tool.install}</code>}
-          {tool.installed && tool.login && !tool.loggedIn && <code>{tool.login}</code>}
+    <div className="tools">
+      {!tools && (
+        <div className="tool-row loading">
+          <span className="spinner" />
+          <span className="tool-meta">{t.checking}</span>
         </div>
-      ))}
-      {terminal && (
-        <>
-          <div className="setup-terminal">
-            <TerminalHost id={terminal} />
-          </div>
-          <button onClick={() => (setTerminal(null), refresh())}>{t.closeTerminal}</button>{' '}
-        </>
       )}
-      <button onClick={refresh} disabled={!tools}>
-        {t.recheck}
-      </button>
-    </>
+      {tools?.map((tool) => {
+        const needsLogin = tool.installed && tool.login && !tool.loggedIn;
+        const ok = tool.installed && tool.loggedIn !== false;
+        return (
+          <div className="tool-row" key={tool.id} data-kind={tool.id}>
+            <span className={`tool-state ${ok ? 'ok' : tool.installed ? 'warn' : 'off'}`}>
+              <Icon name={ok ? 'check' : tool.installed ? 'alert' : 'plus'} size={14} />
+            </span>
+            <div className="tool-info">
+              <b>{NAMES[tool.id]}</b>
+              <span className="tool-meta">
+                <span className={`chip ${tool.installed ? 'ok' : ''}`}>{tool.installed ? t.installed : t.missing}</span>
+                {tool.loggedIn !== null && <span className={`chip ${tool.loggedIn ? 'ok' : 'warn'}`}>{tool.loggedIn ? t.loggedIn : t.loggedOut}</span>}
+                {tool.version && <span className="version">{tool.version}</span>}
+              </span>
+              {!tool.installed && <code>{tool.install}</code>}
+              {needsLogin && <code>{tool.login}</code>}
+            </div>
+            {!tool.installed && (
+              <button className="btn" onClick={() => void run(tool.id, 'install')}>
+                {t.install}
+              </button>
+            )}
+            {needsLogin && (
+              <button className="btn" onClick={() => void run(tool.id, 'login')}>
+                {t.login}
+              </button>
+            )}
+          </div>
+        );
+      })}
+      {terminal && (
+        <div className="setup-terminal">
+          <div className="setup-terminal-head">
+            <Icon name="terminal" size={14} />
+            <span>{t.shell}</span>
+            <button className="btn ghost small" onClick={() => (setTerminal(null), refresh())}>
+              {t.closeTerminal}
+            </button>
+          </div>
+          <TerminalHost id={terminal} />
+        </div>
+      )}
+      <div className="tools-foot">
+        <button className="btn ghost small" onClick={refresh} disabled={!tools}>
+          <Icon name="refresh" size={13} />
+          {t.recheck}
+        </button>
+      </div>
+    </div>
   );
 }

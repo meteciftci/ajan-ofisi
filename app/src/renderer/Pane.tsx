@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Approval, Session } from '../shared/types.ts';
-import type { Texts } from './App.tsx';
+import { Status, type Texts } from './App.tsx';
+import { Icon } from './Icons.tsx';
 import { view } from './terminals.ts';
 
 export function TerminalHost({ id }: { id: string }) {
@@ -35,31 +36,49 @@ interface Props {
 
 export function Pane({ session, title, approvals, focused, t, onFocus }: Props) {
   return (
-    <section className={focused ? 'pane focused' : 'pane'} onMouseDown={onFocus}>
+    <section className={`pane${focused ? ' focused' : ''}${session ? '' : ' vacant'}`} onMouseDown={onFocus}>
       {session ? (
         <>
-          <header>
+          <header className="pane-head" data-kind={session.kind}>
+            <i className={`state-dot ${session.status}`} />
             <b>{title}</b>
-            <span className={`status ${session.status}`}>{t[session.status]}</span>
-            <button title={t.close} onClick={() => void window.meow.closeSession(session.id)}>
-              ✕
+            <Status status={session.status} t={t} />
+            <span className="pane-activity">{session.activity}</span>
+            <button className="icon-btn" title={t.close} onClick={() => void window.meow.closeSession(session.id)}>
+              <Icon name="close" size={13} />
             </button>
           </header>
           <TerminalHost key={session.id} id={session.id} />
           {approvals.map((a) => (
-            <div className="card" key={a.id}>
-              <b>
-                {t.approval}: {a.tool}
-              </b>
+            <div className="approval" key={a.id} role="alert">
+              <div className="approval-head">
+                <Icon name="shield" />
+                <span>{t.approval}</span>
+                <b>{a.tool}</b>
+              </div>
               <code>{a.detail}</code>
-              <button onClick={() => window.meow.answer(a.id, 'allow')}>{t.allow}</button>
-              <button onClick={() => window.meow.answer(a.id, 'deny')}>{t.deny}</button>
-              <button onClick={() => window.meow.answer(a.id, null)}>{t.toTerminal}</button>
+              <div className="approval-actions">
+                <button className="btn primary" onClick={() => window.meow.answer(a.id, 'allow')}>
+                  <Icon name="check" size={14} />
+                  {t.allow}
+                </button>
+                <button className="btn danger" onClick={() => window.meow.answer(a.id, 'deny')}>
+                  {t.deny}
+                </button>
+                <button className="btn ghost" onClick={() => window.meow.answer(a.id, null)}>
+                  <Icon name="terminal" size={14} />
+                  {t.toTerminal}
+                </button>
+              </div>
             </div>
           ))}
         </>
       ) : (
-        <p className="empty">{t.emptyPane}</p>
+        <div className="pane-empty">
+          <Icon name="terminal" size={22} />
+          <b>{t.emptyPaneTitle}</b>
+          <p>{t.emptyPane}</p>
+        </div>
       )}
     </section>
   );

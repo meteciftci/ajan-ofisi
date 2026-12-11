@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Approval, GitInfo, Session } from '../../shared/types.ts';
 import type { Texts } from '../App.tsx';
+import { Icon, SleepyCat } from '../Icons.tsx';
 import { officeData } from './actors.ts';
 import './office.css';
 
@@ -82,7 +83,10 @@ export function Office({ visible, project, sessions, approvals, select, onSelect
   }, []);
 
   useEffect(() => {
-    if (board && !dialog.current?.open) dialog.current?.showModal();
+    if (board && !dialog.current?.open) {
+      dialog.current?.showModal();
+      dialog.current?.focus();
+    }
   }, [board]);
 
   const view = (cmd: string) => window.dispatchEvent(new CustomEvent('office:view', { detail: cmd }));
@@ -93,8 +97,9 @@ export function Office({ visible, project, sessions, approvals, select, onSelect
     title = t.boardTodos;
     rows = data.boards.todos.length
       ? data.boards.todos.map((todo, i) => (
-          <p className="row" key={i}>
-            {todo.status === 'completed' ? '✔' : todo.status === 'in_progress' ? '▶' : '○'} {todo.content}
+          <p className={`row todo ${todo.status}`} key={i}>
+            <i className="todo-mark">{todo.status === 'completed' && <Icon name="check" size={11} />}</i>
+            <span>{todo.content}</span>
           </p>
         ))
       : t.noTodos;
@@ -102,8 +107,12 @@ export function Office({ visible, project, sessions, approvals, select, onSelect
     title = t.boardTasks;
     rows = data.boards.tasks.length
       ? data.boards.tasks.map((task, i) => (
-          <p className="row" key={i}>
-            <b>{task.name}</b> <small>{task.desc}</small>
+          <p className="row task" key={i}>
+            <i className={`state-dot ${task.status}`} />
+            <span>
+              <b>{task.name}</b>
+              <small>{task.desc}</small>
+            </span>
           </p>
         ))
       : t.noTimeline;
@@ -111,16 +120,24 @@ export function Office({ visible, project, sessions, approvals, select, onSelect
     title = t.boardGit;
     rows = git ? (
       <>
-        <p className="row">
-          <b>{git.branch}</b> · {git.count} {t.changes}
+        <p className="row git-head">
+          <Icon name="branch" size={14} />
+          <b>{git.branch}</b>
+          <span className="chip">{git.count} {t.changes}</span>
         </p>
-        {git.files.map((file) => (
-          <p className="row tool" key={file}>{file}</p>
-        ))}
+        {!!git.files.length && (
+          <div className="git-files">
+            {git.files.map((file) => (
+              <p className="row tool" key={file}>{file}</p>
+            ))}
+          </div>
+        )}
         {git.commits.map(([hash, subject, when]) => (
-          <p className="row" key={hash}>
-            {subject}
-            <small>{hash} · {when}</small>
+          <p className="row commit" key={hash}>
+            <span>{subject}</span>
+            <small>
+              <code>{hash}</code> · {when}
+            </small>
           </p>
         ))}
       </>
@@ -140,6 +157,7 @@ export function Office({ visible, project, sessions, approvals, select, onSelect
         ))
       : t.noTimeline;
   }
+  const empty = typeof rows === 'string';
 
   return (
     <section id="office" hidden={!visible}>
@@ -147,23 +165,48 @@ export function Office({ visible, project, sessions, approvals, select, onSelect
         <div id="tags" />
       </div>
       <div className="hud view-ctl">
-        <button onClick={() => setBoard({ kind: 'todos' })}>{t.boardTodos}</button>
-        <button onClick={() => setBoard({ kind: 'tasks' })}>{t.boardTasks}</button>
-        <button onClick={() => setBoard({ kind: 'git' })}>{t.boardGit}</button>
-        <button onClick={() => view('in')}>+</button>
-        <button onClick={() => view('out')}>−</button>
-        <button onClick={() => view('home')}>⟲</button>
-        <button id="sound" type="button" title={t.soundTitle}>🔊</button>
+        <button className="hud-btn label" onClick={() => setBoard({ kind: 'todos' })}>
+          <Icon name="list" size={14} />
+          {t.boardTodos}
+        </button>
+        <button className="hud-btn label" onClick={() => setBoard({ kind: 'tasks' })}>
+          <Icon name="tasks" size={14} />
+          {t.boardTasks}
+        </button>
+        <button className="hud-btn label" onClick={() => setBoard({ kind: 'git' })}>
+          <Icon name="branch" size={14} />
+          {t.boardGit}
+        </button>
+        <span className="hud-sep" />
+        <button className="hud-btn" title={t.zoomIn} onClick={() => view('in')}>
+          <Icon name="zoomIn" size={15} />
+        </button>
+        <button className="hud-btn" title={t.zoomOut} onClick={() => view('out')}>
+          <Icon name="zoomOut" size={15} />
+        </button>
+        <button className="hud-btn" title={t.resetView} onClick={() => view('home')}>
+          <Icon name="home" size={15} />
+        </button>
+        <button id="sound" className="hud-btn" type="button" title={t.soundTitle}>
+          <Icon name="sound" size={15} className="icon on-icon" />
+          <Icon name="mute" size={15} className="icon off-icon" />
+        </button>
       </div>
-      <div id="empty" className="hud">{t.emptyOffice}</div>
+      <div id="empty" className="hud">
+        <SleepyCat size={64} />
+        <span>{t.emptyOffice}</span>
+      </div>
       <aside id="card" className="hud" hidden />
       {board && (
-        <dialog ref={dialog} onClose={() => setBoard(null)}>
-          <header>
+        <dialog ref={dialog} tabIndex={-1} className="modal board" onClose={() => setBoard(null)}>
+          <header className="board-head">
+            <Icon name={board.kind === 'todos' ? 'list' : board.kind === 'tasks' ? 'tasks' : board.kind === 'git' ? 'branch' : 'office'} />
             <b>{title}</b>
-            <button onClick={() => setBoard(null)}>✕</button>
+            <button className="icon-btn" title={t.closeDialog} onClick={() => setBoard(null)}>
+              <Icon name="close" />
+            </button>
           </header>
-          <div>{rows}</div>
+          <div className={empty ? 'board-body empty-board' : 'board-body'}>{rows}</div>
         </dialog>
       )}
     </section>

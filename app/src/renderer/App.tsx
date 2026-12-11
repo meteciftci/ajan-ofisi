@@ -1,25 +1,34 @@
 import { useEffect, useState } from 'react';
 import { type AgentKind, type Language, type Session, type State } from '../shared/types.ts';
+import { Icon, Mark, SleepyCat, type IconName } from './Icons.tsx';
 import en from './locales/en.json';
 import tr from './locales/tr.json';
 import { Office } from './office/Office.tsx';
 import { Pane } from './Pane.tsx';
 import { SettingsDialog } from './SettingsDialog.tsx';
 import { Setup } from './Setup.tsx';
-import { drop, view } from './terminals.ts';
+import { drop, setTerminalTheme, view } from './terminals.ts';
 
 export type Texts = typeof en;
 const TEXTS: Record<Language, Texts> = { en, tr };
 const BUILTIN = [['claude', 'Claude'], ['codex', 'Codex'], ['agy', 'agy']] as const;
-const LAYOUTS = [1, 2, 4];
+const LAYOUTS: [number, IconName][] = [[1, 'layout1'], [2, 'layout2'], [4, 'layout4']];
 
 const baseName = (dir: string) => dir.split(/[\\/]/).filter(Boolean).at(-1) ?? dir;
+const parentPath = (dir: string) => dir.slice(0, Math.max(0, dir.length - baseName(dir).length)).replace(/[\\/]+$/, '');
+
+// Pencere başlığı macOS'ta gizli; trafik ışıklarına yer açılır.
+if (navigator.userAgent.includes('Mac')) document.documentElement.classList.add('mac');
 
 interface Panes {
   slots: (string | null)[];
   focus: number;
 }
 const EMPTY: Panes = { slots: [null, null, null, null], focus: 0 };
+
+export function Status({ status, t }: { status: Session['status']; t: Texts }) {
+  return <span className={`status ${status}`}>{t[status]}</span>;
+}
 
 export function App() {
   const [state, setState] = useState<State | null>(null);
@@ -41,7 +50,11 @@ export function App() {
   useEffect(() => {
     if (!theme) return;
     const media = matchMedia('(prefers-color-scheme: light)');
-    const apply = () => (document.documentElement.dataset.theme = theme === 'system' ? (media.matches ? 'light' : 'dark') : theme);
+    const apply = () => {
+      const resolved = theme === 'system' ? (media.matches ? 'light' : 'dark') : theme;
+      document.documentElement.dataset.theme = resolved;
+      setTerminalTheme(resolved);
+    };
     apply();
     media.addEventListener('change', apply);
     return () => media.removeEventListener('change', apply);
@@ -59,6 +72,7 @@ export function App() {
   const focus = Math.min(current.focus, layout - 1);
   const title = (s: Session) => `${s.name || t.shell} #${s.number}`;
   const waiting = (dir: string) => state.approvals.some((a) => state.sessions.find((s) => s.id === a.session)?.project === dir);
+  const running = (dir: string) => state.sessions.filter((s) => s.project === dir).length;
 
   // Oturumu odaktaki bölmeye koyar; başka bölmedeyse oradan alır.
   const place = (dir: string, id: string, slot: number) =>
@@ -91,94 +105,163 @@ export function App() {
     if (id) place(project!, id, free >= 0 ? free : focus);
   };
 
+  const addProject = () => void window.meow.addProject().then((dir) => dir && setSelected(dir));
+  const visibleIds = current.slots.slice(0, layout);
+
   return (
     <div className="app">
-      <aside>
-        <div className="modes">
+      <aside className="sidebar">
+        <div className="sidebar-top drag">
+          <Mark />
+          <span className="brand">Meowdesk</span>
+        </div>
+
+        <div className="segmented modes" role="tablist">
           {(['office', 'terminal'] as const).map((m) => (
-            <button key={m} className={m === mode ? 'active' : ''} onClick={() => switchMode(m)}>
+            <button key={m} role="tab" aria-selected={m === mode} className={m === mode ? 'on' : ''} onClick={() => switchMode(m)}>
+              <Icon name={m === 'office' ? 'office' : 'terminal'} />
               {m === 'office' ? t.office : t.shell}
             </button>
           ))}
         </div>
-        <h2>{t.projects}</h2>
-        <ul>
-          {state.projects.map((dir) => (
-            <li key={dir} className={dir === project ? 'active' : ''}>
-              <button className="item" title={dir} onClick={() => setSelected(dir)}>
-                {baseName(dir)}
-                {waiting(dir) && <span className="status waiting">!</span>}
-              </button>
-              <button
-                title={t.removeProject}
-                onClick={() => confirm(t.confirmRemove) && void window.meow.removeProject(dir)}
-              >
-                ✕
-              </button>
-            </li>
-          ))}
-        </ul>
-        <button onClick={() => void window.meow.addProject().then((dir) => dir && setSelected(dir))}>{t.addProject}</button>
 
-        {project && (
-          <>
-            <h2>{t.agents}</h2>
-            <div className="new">
-              {BUILTIN.map(([kind, name]) => (
-                <button key={kind} onClick={() => void start(kind)}>
-                  + {name}
-                </button>
-              ))}
-              {state.settings.custom.map((c) => (
-                <button key={c.id} title={c.command} onClick={() => void start('custom', c.id)}>
-                  + {c.name}
-                </button>
-              ))}
-              <button onClick={() => void start('shell')}>+ {t.shell}</button>
-            </div>
-            {notice && <small className="notice">{notice}</small>}
-            <ul className="sessions">
-              {sessions.map((s) => (
-                <li key={s.id} className={current.slots.slice(0, layout).includes(s.id) ? 'active' : ''}>
-                  <button className="item" onClick={() => (mode === 'office' ? setCat(s.id) : show(s.id))}>
-                    {title(s)}
-                    <span className={`status ${s.status}`}>{t[s.status]}</span>
-                    <small>{s.activity}</small>
+        <div className="sidebar-scroll">
+          <section className="group">
+            <header className="group-head">
+              <h2>{t.projects}</h2>
+              <button className="icon-btn" title={t.addProject} onClick={addProject}>
+                <Icon name="plus" size={14} />
+              </button>
+            </header>
+            <ul className="list">
+              {state.projects.map((dir) => (
+                <li key={dir} className={dir === project ? 'row on' : 'row'}>
+                  <button className="row-main" title={dir} onClick={() => setSelected(dir)}>
+                    <Icon name="folder" className="icon lead-icon" />
+                    <span className="row-name">{baseName(dir)}</span>
+                    {waiting(dir) ? (
+                      <span className="badge-wait" title={t.approvalNeeded} />
+                    ) : running(dir) ? (
+                      <span className="count">{running(dir)}</span>
+                    ) : null}
+                  </button>
+                  <button
+                    className="icon-btn row-x"
+                    title={t.removeProject}
+                    onClick={() => confirm(t.confirmRemove) && void window.meow.removeProject(dir)}
+                  >
+                    <Icon name="close" size={12} />
                   </button>
                 </li>
               ))}
-              {!sessions.length && <li className="empty">{t.noAgents}</li>}
+              {!state.projects.length && (
+                <li className="list-empty">
+                  <button className="link" onClick={addProject}>
+                    {t.addProject}
+                  </button>
+                </li>
+              )}
             </ul>
-          </>
-        )}
+          </section>
 
-        <footer>
-          <button onClick={() => setSettingsOpen(true)}>⚙ {t.settings}</button>
+          {project && (
+            <section className="group">
+              <header className="group-head">
+                <h2>{t.newAgent}</h2>
+              </header>
+              <div className="launch">
+                {BUILTIN.map(([kind, name]) => (
+                  <button key={kind} className="launch-btn" data-kind={kind} onClick={() => void start(kind)}>
+                    <i className="kind-dot" />
+                    {name}
+                  </button>
+                ))}
+                {state.settings.custom.map((c) => (
+                  <button key={c.id} className="launch-btn" data-kind="custom" title={c.command} onClick={() => void start('custom', c.id)}>
+                    <i className="kind-dot" />
+                    <span className="row-name">{c.name}</span>
+                  </button>
+                ))}
+                <button className="launch-btn" data-kind="shell" onClick={() => void start('shell')}>
+                  <Icon name="terminal" size={13} />
+                  {t.shell}
+                </button>
+              </div>
+              {notice && (
+                <p className="notice">
+                  <Icon name="alert" size={13} />
+                  {notice}
+                </p>
+              )}
+            </section>
+          )}
+
+          {project && (
+            <section className="group">
+              <header className="group-head">
+                <h2>{t.agents}</h2>
+                {!!sessions.length && <span className="count">{sessions.length}</span>}
+              </header>
+              <ul className="list sessions">
+                {sessions.map((s) => (
+                  <li key={s.id} className={visibleIds.includes(s.id) && mode !== 'office' ? 'row on' : 'row'}>
+                    <button className="row-main session" data-kind={s.kind} onClick={() => (mode === 'office' ? setCat(s.id) : show(s.id))}>
+                      <span className="session-line">
+                        <i className={`state-dot ${s.status}`} />
+                        <span className="row-name">{title(s)}</span>
+                        <Status status={s.status} t={t} />
+                      </span>
+                      {s.activity && <small className="activity">{s.activity}</small>}
+                    </button>
+                  </li>
+                ))}
+                {!sessions.length && <li className="list-empty">{t.noAgents}</li>}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        <footer className="sidebar-foot">
+          <button className="row-main" onClick={() => setSettingsOpen(true)}>
+            <Icon name="gear" className="icon lead-icon" />
+            <span className="row-name">{t.settings}</span>
+          </button>
         </footer>
       </aside>
 
-      <main>
-        <Office
-          visible={mode === 'office'}
-          project={project}
-          sessions={sessions}
-          approvals={state.approvals}
-          select={cat}
-          onSelected={() => setCat(null)}
-          onTerminal={openTerminal}
-          t={t}
-        />
-        {mode === 'office' ? null : project ? (
-          <>
-            <nav>
-              <span title={project}>{project}</span>
-              {t.layout}
-              {LAYOUTS.map((n) => (
-                <button key={n} className={n === layout ? 'active' : ''} onClick={() => setLayout(n)}>
-                  {n}
+      <main className="main">
+        <header className="topbar drag">
+          {project ? (
+            <div className="crumb" title={project}>
+              <b>{baseName(project)}</b>
+              <span>{parentPath(project)}</span>
+            </div>
+          ) : (
+            <div className="crumb" />
+          )}
+          {mode !== 'office' && project && (
+            <div className="segmented compact no-drag" role="tablist" aria-label={t.layout}>
+              {LAYOUTS.map(([n, icon]) => (
+                <button key={n} role="tab" aria-selected={n === layout} className={n === layout ? 'on' : ''} title={`${t.layout}: ${n}`} onClick={() => setLayout(n)}>
+                  <Icon name={icon} />
                 </button>
               ))}
-            </nav>
+            </div>
+          )}
+        </header>
+
+        <div className="stage">
+          <Office
+            visible={mode === 'office'}
+            project={project}
+            sessions={sessions}
+            approvals={state.approvals}
+            select={cat}
+            onSelected={() => setCat(null)}
+            onTerminal={openTerminal}
+            t={t}
+          />
+          {mode === 'office' ? null : project ? (
             <div className={`grid g${layout}`}>
               {Array.from({ length: layout }, (_, i) => {
                 const session = sessions.find((s) => s.id === current.slots[i]);
@@ -195,10 +278,18 @@ export function App() {
                 );
               })}
             </div>
-          </>
-        ) : (
-          <p className="empty">{t.welcome}</p>
-        )}
+          ) : (
+            <div className="hero">
+              <SleepyCat size={96} />
+              <h1>{t.welcomeTitle}</h1>
+              <p>{t.welcome}</p>
+              <button className="btn primary" onClick={addProject}>
+                <Icon name="folder" />
+                {t.addProject}
+              </button>
+            </div>
+          )}
+        </div>
       </main>
       {settingsOpen && <SettingsDialog settings={state.settings} t={t} onClose={() => setSettingsOpen(false)} />}
       {!state.settings.onboarded && <Setup settings={state.settings} t={t} />}
