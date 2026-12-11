@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { type AgentKind, type Language, type Session, type State } from '../shared/types.ts';
+import { type AgentKind, type Hire, type Language, type Session, type State } from '../shared/types.ts';
 import { Icon, Mark, SleepyCat, type IconName } from './Icons.tsx';
 import { Logo } from './Logos.tsx';
+import { Confirm } from './Confirm.tsx';
+import { HireDialog } from './HireDialog.tsx';
 import en from './locales/en.json';
 import tr from './locales/tr.json';
 import { Office } from './office/Office.tsx';
@@ -13,7 +15,6 @@ import { drop, setTerminalTheme, view } from './terminals.ts';
 
 export type Texts = typeof en;
 const TEXTS: Record<Language, Texts> = { en, tr };
-const BUILTIN = [['claude', 'Claude'], ['codex', 'Codex'], ['agy', 'agy']] as const;
 const LAYOUTS: [number, IconName][] = [[1, 'layout1'], [2, 'layout2'], [4, 'layout4']];
 
 const baseName = (dir: string) => dir.split(/[\\/]/).filter(Boolean).at(-1) ?? dir;
@@ -40,6 +41,8 @@ export function App() {
   const [cat, setCat] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [hiring, setHiring] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [panes, setPanes] = useState<Record<string, Panes>>({});
 
@@ -74,6 +77,9 @@ export function App() {
   const current = (project && panes[project]) || EMPTY;
   const focus = Math.min(current.focus, layout - 1);
   const title = (s: Session) => `${s.name || t.shell} #${s.number}`;
+  // Müdür'ün açtığı ajanlar onun hemen altında sıralanır.
+  const isChild = (s: Session) => sessions.some((p) => p.id === s.parent);
+  const ordered = sessions.filter((s) => !isChild(s)).flatMap((s) => [s, ...sessions.filter((c) => c.parent === s.id)]);
   const waiting = (dir: string) => state.approvals.some((a) => state.sessions.find((s) => s.id === a.session)?.project === dir);
   const running = (dir: string) => state.sessions.filter((s) => s.project === dir).length;
 
@@ -103,12 +109,19 @@ export function App() {
     show(id);
   };
 
-  const start = async (kind: AgentKind, custom = '') => {
+  // Yeni oturumu boş bölmeye, yoksa odaktakine koyar.
+  const open = async (started: Promise<string | null>) => {
     const free = current.slots.slice(0, layout).findIndex((id) => !sessions.some((s) => s.id === id));
-    const id = await window.meow.startSession(project!, kind, custom, 80, 24);
+    const id = await started;
     setNotice(id ? '' : t.limitReached);
     if (id) place(project!, id, free >= 0 ? free : focus);
   };
+  const start = (kind: AgentKind, custom = '') => open(window.meow.startSession(project!, kind, custom, 80, 24));
+  const hire = (choice: Hire) => {
+    setHiring(false);
+    void open(window.meow.hire(project!, choice, 80, 24));
+  };
+  const hired = sessions.some((s) => s.lead && s.status !== 'exited');
 
   const addProject = () => void window.meow.addProject().then((dir) => dir && setSelected(dir));
   const visibleIds = current.slots.slice(0, layout);
@@ -157,7 +170,7 @@ export function App() {
                   <button
                     className="icon-btn row-x"
                     title={t.removeProject}
-                    onClick={() => confirm(t.confirmRemove) && void window.meow.removeProject(dir)}
+                    onClick={() => setRemoving(dir)}
                   >
                     <Icon name="close" size={12} />
                   </button>
@@ -175,16 +188,13 @@ export function App() {
 
           {project && (
             <section className="group">
-              <header className="group-head">
-                <h2>{t.newAgent}</h2>
-              </header>
+              {!hired && (
+                <button className="btn primary large hire-btn" onClick={() => setHiring(true)}>
+                  <Icon name="bot" />
+                  {t.hireManager}
+                </button>
+              )}
               <div className="launch">
-                {BUILTIN.map(([kind, name]) => (
-                  <button key={kind} className="launch-btn" data-kind={kind} onClick={() => void start(kind)}>
-                    <Logo kind={kind} />
-                    {name}
-                  </button>
-                ))}
                 {state.settings.custom.map((c) => (
                   <button key={c.id} className="launch-btn" data-kind="custom" title={c.command} onClick={() => void start('custom', c.id)}>
                     <i className="kind-dot" />
@@ -212,8 +222,8 @@ export function App() {
                 {!!sessions.length && <span className="count">{sessions.length}</span>}
               </header>
               <ul className="list sessions">
-                {sessions.map((s) => (
-                  <li key={s.id} className={visibleIds.includes(s.id) && mode !== 'office' ? 'row on' : 'row'}>
+                {ordered.map((s) => (
+                  <li key={s.id} className={`row${visibleIds.includes(s.id) && mode !== 'office' ? ' on' : ''}${isChild(s) ? ' child' : ''}`}>
                     <button className="row-main session" data-kind={s.kind} onClick={() => (mode === 'office' ? setCat(s.id) : show(s.id))}>
                       <span className="session-line">
                         <i className={`state-dot ${s.status}`} />
@@ -234,20 +244,6 @@ export function App() {
                 ))}
                 {!sessions.length && <li className="list-empty">{t.noAgents}</li>}
               </ul>
-              <label className="worktree-toggle" title={t.worktreeHint}>
-                <input type="checkbox" role="switch" className="switch" checked={state.settings.worktrees} onChange={(e) => window.meow.setSettings({ worktrees: e.target.checked })} />
-                {t.worktreeToggle}
-              </label>
-              <label className="worktree-toggle" title={t.askSpawnHint}>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  className="switch"
-                  checked={!state.autoApprove.includes(project)}
-                  onChange={(e) => window.meow.setAutoApprove(project, !e.target.checked)}
-                />
-                {t.askSpawn}
-              </label>
             </section>
           )}
 
@@ -311,6 +307,7 @@ export function App() {
             onSelected={() => setCat(null)}
             onTerminal={openTerminal}
             t={t}
+            lang={state.settings.language}
           />
           {mode === 'office' ? null : project ? (
             <div className={`grid g${layout}`}>
@@ -351,7 +348,11 @@ export function App() {
           )}
         </div>
       </main>
-      {settingsOpen && <SettingsDialog settings={state.settings} t={t} onClose={() => setSettingsOpen(false)} />}
+      {removing && (
+        <Confirm message={t.confirmRemove} action={t.removeProject} t={t} onConfirm={() => void window.meow.removeProject(removing)} onClose={() => setRemoving(null)} />
+      )}
+      {hiring && project && <HireDialog settings={state.settings} t={t} onHire={hire} onClose={() => setHiring(false)} />}
+      {settingsOpen && <SettingsDialog settings={state.settings} projects={state.projects} autoApprove={state.autoApprove} t={t} onClose={() => setSettingsOpen(false)} />}
       {!state.settings.onboarded && <Setup settings={state.settings} t={t} />}
     </div>
   );

@@ -22,9 +22,10 @@ interface Props {
   onSelected: () => void;
   onTerminal: (session: string) => void;
   t: Texts;
+  lang: string;
 }
 
-export function Office({ visible, project, sessions, approvals, select, onSelected, onTerminal, t }: Props) {
+export function Office({ visible, project, sessions, approvals, select, onSelected, onTerminal, t, lang }: Props) {
   const [board, setBoard] = useState<Board | null>(null);
   const [git, setGit] = useState<GitInfo | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -32,7 +33,7 @@ export function Office({ visible, project, sessions, approvals, select, onSelect
   const terminal = useRef(onTerminal);
   terminal.current = onTerminal;
 
-  const data = officeData(project, sessions, approvals, git, t.manager);
+  const data = officeData(project, sessions, approvals, git, t, lang);
 
   // Sahne ilk gösterimde yüklenir ve bir daha kaldırılmaz.
   useEffect(() => {

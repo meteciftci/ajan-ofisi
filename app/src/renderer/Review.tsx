@@ -1,4 +1,5 @@
 // Bir worktree'nin farkı: satıra yorum, ana dala alma, atma.
+import { Confirm } from './Confirm.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import type { DiffLine, MergeError, Review, Session, Worktree } from '../shared/types.ts';
 import type { Texts } from './App.tsx';
@@ -59,8 +60,8 @@ export function ReviewView({ tree, session, t, onClose }: Props) {
     if (!failed) onClose();
   };
 
+  const [asking, setAsking] = useState(false);
   const discard = async () => {
-    if (!confirm(t.confirmDiscard)) return;
     await window.meow.discard(tree.id);
     onClose();
   };
@@ -78,7 +79,7 @@ export function ReviewView({ tree, session, t, onClose }: Props) {
           <Icon name="check" size={14} />
           {t.mergeInto}
         </button>
-        <button className="btn danger" disabled={busy} onClick={() => void discard()}>
+        <button className="btn danger" disabled={busy} onClick={() => setAsking(true)}>
           {t.discardWork}
         </button>
         <button className="icon-btn" title={t.refresh} onClick={load}>
@@ -167,6 +168,7 @@ export function ReviewView({ tree, session, t, onClose }: Props) {
           {t.sendComments} {list.length ? `(${list.length})` : ''}
         </button>
       </div>
+      {asking && <Confirm message={t.confirmDiscard} action={t.discardWork} t={t} onConfirm={() => void discard()} onClose={() => setAsking(false)} />}
     </div>
   );
 }

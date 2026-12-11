@@ -377,7 +377,6 @@ dialog.modal:focus { outline: none; }
 .sessions .row { flex-wrap: nowrap; }
 .review-btn { flex: none; display: inline-flex; align-items: center; gap: 4px; align-self: center; margin-right: 4px; padding: 3px 6px; font-size: 11px; color: var(--soft); background: var(--press); border: 0; border-radius: 6px; cursor: pointer; }
 .review-btn:hover { color: var(--text); }
-.worktree-toggle { display: flex; align-items: center; gap: 8px; padding: 8px 8px 0; font-size: 12px; color: var(--soft); cursor: pointer; }
 .review { position: absolute; inset: 0; z-index: 6; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; background: var(--bg); }
 .review-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .review-head .grow { flex: 1; min-width: 120px; }
@@ -401,3 +400,21 @@ dialog.modal:focus { outline: none; }
 .review-note { padding: 10px; color: var(--faint); font-size: 12px; }
 .review-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--faint); }
 .lead-tag { flex: none; padding: 1px 5px; font-size: 10px; border-radius: 4px; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+
+.hire-btn { width: 100%; justify-content: center; margin-bottom: 6px; }
+dialog.modal.hire { width: 420px; padding: 20px; }
+.hire h2 { margin: 0; font-size: 16px; }
+.hire .panel-note { margin: 4px 0 14px; }
+.hire-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+.hire-tool { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); color: var(--text); cursor: pointer; }
+.hire-tool.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.hire .field-control, .hire .field select { width: 200px; }
+.hire-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.launch { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.launch-btn { height: 36px; justify-content: center; font-size: 14px; border-radius: var(--r); }
+.model-select { width: 240px; }
+dialog.modal.confirm { width: 380px; padding: 20px; }
+.confirm p { margin: 0; }
+.list.sessions .row.child { margin-left: 18px; position: relative; }
+.list.sessions .row.child::before { content: ""; position: absolute; left: -10px; top: -4px; width: 8px; height: 20px; border-left: 1px solid var(--line-strong, var(--line)); border-bottom: 1px solid var(--line-strong, var(--line)); border-bottom-left-radius: 5px; }
+.field-label small { overflow-wrap: anywhere; }

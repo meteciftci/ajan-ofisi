@@ -2,6 +2,11 @@
 // Veri sözleşmesi asıl uygulamayla aynı: app.js `window.officeActors = { project, actors: [...] }` bırakır,
 // burası yalnız okur ve çizer. Her oyuncu: { id, kind: 'lead'|'agent', role, name, status, lines: [] }.
 import * as THREE from 'three';
+import EN from './scene-en.json';
+
+// Metinler Türkçe yazılı; İngilizce seçiliyse karşılığı gösterilir.
+const english = () => window.officeActors?.lang === 'en';
+const tx = (s) => (english() ? (EN[s] ?? s) : s);
 
 const $ = (id) => document.getElementById(id);
 const host = $('scene');
@@ -103,11 +108,11 @@ function drawWhiteboard(g, w, h, todos) {
   g.fillRect(0, 0, w, h);
   g.font = `700 38px ${FONT}`;
   g.fillStyle = '#2b5fb4';
-  g.fillText('Yapılacaklar', 28, 56);
+  g.fillText(tx('Yapılacaklar'), 28, 56);
   if (!todos.length) {
     g.font = `500 28px ${FONT}`;
     g.fillStyle = '#9a9a94';
-    g.fillText('Henüz liste yok', 28, 140);
+    g.fillText(tx('Henüz liste yok'), 28, 140);
     return;
   }
   const done = todos.filter((t) => t.status === 'completed').length;
@@ -145,7 +150,7 @@ function drawCork(g, w, h, tasks) {
     const list = tasks.filter((t) => states.includes(t.status));
     g.font = `700 22px ${FONT}`;
     g.fillStyle = '#3b2412';
-    g.fillText(`${title}${list.length ? ` ${list.length}` : ''}`, x + 4, 36);
+    g.fillText(`${tx(title)}${list.length ? ` ${list.length}` : ''}`, x + 4, 36);
     list.slice(0, 3).forEach((t, k) => {
       const y = 54 + k * 92;
       g.fillStyle = color;
@@ -172,9 +177,9 @@ function drawRackSign(g, w, h, git) {
   g.fillText('git', 14, 42);
   g.font = `500 28px ${FONT}`;
   g.fillStyle = '#e6edf3';
-  g.fillText(git ? clip(g, git.branch, w - 28) : 'depo yok', 14, 92);
+  g.fillText(git ? clip(g, git.branch, w - 28) : tx('depo yok'), 14, 92);
   g.fillStyle = git?.count ? '#f0b04a' : '#8b949e';
-  if (git) g.fillText(git.count ? `${git.count} değişiklik` : 'temiz', 14, 134);
+  if (git) g.fillText(git.count ? `${git.count} ${tx('değişiklik')}` : tx('temiz'), 14, 134);
 }
 
 // Televizyondaki küçük oyun: kedi balık kovalıyor.
@@ -190,7 +195,7 @@ function drawTv(g, w, h, t) {
   for (let i = 0; i < 3; i++) g.fillText('🐟', w - ((t * 130 + i * 150) % (w + 60)), h - 40 - (i % 2) * 52);
   g.fillStyle = '#ffe36e';
   g.font = `700 22px ${FONT}`;
-  g.fillText(`SKOR ${Math.floor(t * 7) % 10000}`, 14, 30);
+  g.fillText(`${tx('SKOR')} ${Math.floor(t * 7) % 10000}`, 14, 30);
 }
 
 const TEX = {
@@ -1360,6 +1365,7 @@ function main() {
     const board = pickBoard(e);
     canvas.classList.toggle('pointing', !!(pick(e) || board));
     canvas.title = { todos: 'Yapılacaklar listesi', tasks: 'Görev panosu', git: 'Git durumu' }[board] ?? '';
+    canvas.title = tx(canvas.title);
   }
 
   /* --- oyuncular */
@@ -1624,7 +1630,7 @@ function main() {
 
   let boardKey = '';
   function paintBoards(boards) {
-    const key = JSON.stringify(boards ?? null);
+    const key = JSON.stringify([english(), boards ?? null]);
     if (key === boardKey) return;
     boardKey = key;
     const paint = (tex, draw, data) => {
@@ -1639,6 +1645,7 @@ function main() {
 
   function sync(next) {
     paintBoards(next.boards);
+    labelSound();
     const switched = next.project !== project;
     const todos = next.boards?.todos ?? [];
     const allDone = todos.length >= 3 && todos.every((x) => x.status === 'completed');
@@ -1728,7 +1735,7 @@ function main() {
   };
   function labelSound() {
     soundBtn.classList.toggle('off', !soundOn);
-    soundBtn.title = soundOn ? 'Sesler açık (kapatmak için tıkla)' : 'Sesleri aç';
+    soundBtn.title = tx(soundOn ? 'Sesler açık (kapatmak için tıkla)' : 'Sesleri aç');
     soundBtn.setAttribute('aria-label', soundBtn.title);
   }
   labelSound();
@@ -1843,7 +1850,7 @@ function main() {
     cardEl.hidden = !a;
     if (!a) return;
     const d = a.data;
-    const key = JSON.stringify([selected, d.name, d.status, d.lines, d.approvals, d.report, a.leaving]);
+    const key = JSON.stringify([english(), selected, d.name, d.status, d.lines, d.approvals, d.report, a.leaving]);
     if (key === cardKey) return;
     cardKey = key;
     const s = spec(d.role);
@@ -1857,19 +1864,19 @@ function main() {
     const av = el('span', 'avatar');
     av.dataset.role = d.role;
     const title = el('div');
-    title.append(el('strong', '', d.name), el('small', '', `${s.cat} · ${s.breed}`));
+    title.append(el('strong', '', d.name), el('small', '', `${s.cat} · ${tx(s.breed)}`));
     const close = el('button', 'icon', '×');
     close.type = 'button';
-    close.title = 'Kartı kapat';
+    close.title = tx('Kartı kapat');
     close.addEventListener('click', () => select(null));
     head.append(av, title, close);
-    const pill = el('span', `pill ${d.status}`, a.leaving ? 'ofisten çıkıyor' : STATE_LABEL[d.status] ?? d.status);
+    const pill = el('span', `pill ${d.status}`, tx(a.leaving ? 'ofisten çıkıyor' : STATE_LABEL[d.status] ?? d.status));
     const list = el('ul');
     for (const line of d.lines.filter(Boolean)) list.append(el('li', '', line));
-    const look = el('p', 'look', `Görünüm: ${s.look}`);
+    const look = el('p', 'look', `${tx('Görünüm')}: ${tx(s.look)}`);
     const send = (name, detail) => window.dispatchEvent(new CustomEvent(name, { detail }));
     const action = (cls, text, onclick) => {
-      const b = el('button', cls, text);
+      const b = el('button', cls, tx(text));
       b.type = 'button';
       b.addEventListener('click', onclick);
       return b;
@@ -2147,7 +2154,7 @@ function main() {
           : walking
             ? 'geliyor'
             : long ? 'çalışıyor · uzadı' : STATE_LABEL[st] ?? st;
-      if (a.tag.children[2].textContent !== lab) a.tag.children[2].textContent = lab;
+      if (a.tag.children[2].textContent !== tx(lab)) a.tag.children[2].textContent = tx(lab);
 
       // konuşma balonu
       let words = '';
@@ -2170,6 +2177,7 @@ function main() {
           }
         }
       } else Object.assign(a, { sayFor: null, line: '' });
+      words = tx(words);
       a.say.hidden = !words;
       if (words) a.tag.style.zIndex = String(Number(a.tag.style.zIndex) + 2000);
       if (a.say.textContent !== words) a.say.textContent = words;
@@ -2225,5 +2233,5 @@ try {
 } catch (e) {
   console.error(e);
   emptyEl.hidden = false;
-  emptyEl.textContent = '3D sahne açılamadı (WebGL gerekli).';
+  emptyEl.textContent = tx('3D sahne açılamadı (WebGL gerekli).');
 }

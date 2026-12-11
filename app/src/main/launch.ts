@@ -1,5 +1,5 @@
 // Ayarlardan her ajanın komut satırı.
-import type { AgentKind, Settings } from '../shared/types.ts';
+import type { AgentKind, Hire, Settings } from '../shared/types.ts';
 import { binary } from './tools.ts';
 
 export interface Launch {
@@ -17,7 +17,7 @@ export function launch(
   custom: string,
   settings: Settings,
   hooks: Record<'claude' | 'codex' | 'agy', string[]>,
-  { tools = [], task = '' }: { tools?: string[]; task?: string } = {},
+  { tools = [], task = '', choice }: { tools?: string[]; task?: string; choice?: Hire } = {},
 ): Launch | null {
   // İlk görev argüman olarak verilir; terminale yazılsaydı bir güven sorusunu yanıtlayabilirdi.
   const first = task ? ['--', task] : [];
@@ -28,11 +28,21 @@ export function launch(
     return tool ? { name: tool.name, ...inShell(tool.command) } : null;
   }
   const file = binary(kind, settings.paths);
+  const picked = choice?.model || (kind === 'claude' || kind === 'codex' || kind === 'agy' ? settings.models[kind] : '');
+  const effort = choice?.effort ?? '';
   if (kind === 'claude') {
-    const mode = settings.claudeMode ? ['--permission-mode', settings.claudeMode] : [];
-    return { name: 'Claude', file, args: [...hooks.claude, ...tools, ...model('--model', settings.models.claude), ...mode, ...first] };
+    const permission = choice?.mode || settings.claudeMode;
+    const mode = permission ? ['--permission-mode', permission] : [];
+    return { name: 'Claude', file, args: [...hooks.claude, ...tools, ...model('--model', picked), ...model('--effort', effort), ...mode, ...first] };
   }
-  if (kind === 'codex') return { name: 'Codex', file, args: [...hooks.codex, ...tools, ...model('-m', settings.models.codex), ...first] };
-  if (kind === 'agy') return { name: 'agy', file, args: [...hooks.agy, ...tools, ...model('--model', settings.models.agy), ...(task ? ['--prompt-interactive', task] : [])] };
+  if (kind === 'codex') {
+    const level = effort ? ['-c', `model_reasoning_effort="${effort}"`] : [];
+    return { name: 'Codex', file, args: [...hooks.codex, ...tools, ...model('-m', picked), ...level, ...first] };
+  }
+  if (kind === 'agy') {
+    // Listeden seçilen modelin eforu adının sonuna eklenir.
+    const level = choice?.model && effort ? ['--model', `${choice.model}-${effort}`] : [...model('--model', picked), ...model('--effort', effort)];
+    return { name: 'Antigravity', file, args: [...hooks.agy, ...tools, ...level, ...(task ? ['--prompt-interactive', task] : [])] };
+  }
   return null;
 }

@@ -4,12 +4,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import en from '../renderer/locales/en.json';
 import tr from '../renderer/locales/tr.json';
-import { AGENT_KINDS, type AgentKind, type Decision, type Session, type Settings, type State, type ToolId } from '../shared/types.ts';
+import { AGENT_KINDS, type AgentKind, type Decision, type Session, type Settings, type State, type ToolId, type Hire } from '../shared/types.ts';
 import { createAgents } from './agents.ts';
 import { fixPath } from './env.ts';
 import { gitInfo } from './git.ts';
 import { prepareHooks } from './hooks.ts';
 import { inShell } from './launch.ts';
+import { listModels } from './models.ts';
+import { hire as hireChoice } from './settings.ts';
 import { createManager } from './manager.ts';
 import { handle as answerMcp, prepareMcp } from './mcp.ts';
 import { createStore } from './store.ts';
@@ -96,7 +98,7 @@ else
       changed,
       data: (id, chunk) => send('data', id, chunk),
       asked: (session, approval) => {
-        if (store.settings.notifyApproval) notify(`${texts().approvalNeeded}: ${path.basename(session.project)}`, `${approval.tool} ${approval.detail}`);
+        if (store.settings.notifyApproval) notify(`${texts().approvalNeeded}: ${path.basename(session.project)}`, `${approval.app ? `${texts().openAgent}:` : approval.tool} ${approval.detail}`);
       },
     });
 
@@ -111,8 +113,8 @@ else
       room,
       autoApprove: (project) => store.autoApprove.includes(project),
       ask: agents.ask,
-      open: async (project, kind, task, id) => {
-        if (!room() || !(await workspace.start(project, kind, '', 100, 30, task, id))) throw new Error('could not start');
+      open: async (project, kind, task, id, parent) => {
+        if (!room() || !(await workspace.start(project, kind, '', 100, 30, { task, id, parent }))) throw new Error('could not start');
       },
       diff: async (worktree) => (await workspace.review(worktree))?.files ?? null,
       send: workspace.send,
@@ -133,6 +135,9 @@ else
     handle('getState', state);
     handle('addProject', async () => {
       const result = await dialog.showOpenDialog(win!, {
+        title: texts().addProject,
+        message: texts().addProject,
+        buttonLabel: texts().add,
         properties: ['openDirectory', 'createDirectory'],
         defaultPath: store.settings.projectRoot || undefined,
       });
@@ -152,6 +157,14 @@ else
       if (kind !== 'shell' && !room()) return null;
       return workspace.start(project, kind, String(custom), cols, rows);
     });
+    handle('hire', async (project: string, choice: unknown, cols: number, rows: number) => {
+      if (!store.projects.includes(project) || !room()) return null;
+      const picked = hireChoice(choice, store.settings.manager);
+      store.update({ manager: picked });
+      changed();
+      return workspace.start(project, picked.kind, '', cols, rows, { choice: picked });
+    });
+    handle('models', (kind: Hire['kind']) => (['claude', 'codex', 'agy'].includes(kind) ? listModels(kind, store.settings.paths) : []));
     handle('checkTools', () => checkTools(store.settings.paths));
     handle('runSetup', (tool: ToolId, action: 'install' | 'login', cols: number, rows: number) => {
       if (!TOOL_IDS.includes(tool) || (action !== 'install' && action !== 'login')) return null;
@@ -176,9 +189,64 @@ else
     });
     on('setSettings', (change: Partial<Settings>) => {
       store.update(change);
+      buildMenu();
       buildTray();
       changed();
     });
+
+    // Varsayılan menü İngilizcedir; seçilen dilde kurulur.
+    function buildMenu() {
+      const t = texts();
+      const mac = process.platform === 'darwin';
+      Menu.setApplicationMenu(
+        Menu.buildFromTemplate([
+          ...(mac
+            ? [{
+                label: 'Meowdesk',
+                submenu: [
+                  { role: 'about' as const, label: t.menuAbout },
+                  { type: 'separator' as const },
+                  { role: 'hide' as const, label: t.menuHide },
+                  { role: 'hideOthers' as const, label: t.menuHideOthers },
+                  { role: 'unhide' as const, label: t.menuUnhide },
+                  { type: 'separator' as const },
+                  { role: 'quit' as const, label: t.quit },
+                ],
+              }]
+            : []),
+          {
+            label: t.menuEdit,
+            submenu: [
+              { role: 'undo', label: t.menuUndo },
+              { role: 'redo', label: t.menuRedo },
+              { type: 'separator' },
+              { role: 'cut', label: t.menuCut },
+              { role: 'copy', label: t.menuCopy },
+              { role: 'paste', label: t.menuPaste },
+              { role: 'selectAll', label: t.menuSelectAll },
+            ],
+          },
+          {
+            label: t.menuView,
+            submenu: [
+              { role: 'zoomIn', label: t.menuZoomIn },
+              { role: 'zoomOut', label: t.menuZoomOut },
+              { role: 'resetZoom', label: t.menuZoomReset },
+              { type: 'separator' },
+              { role: 'togglefullscreen', label: t.menuFullscreen },
+            ],
+          },
+          {
+            label: t.menuWindow,
+            submenu: [
+              { role: 'minimize', label: t.menuMinimize },
+              { role: 'zoom', label: t.menuZoom },
+              { role: 'close', label: t.menuClose },
+            ],
+          },
+        ]),
+      );
+    }
 
     function buildTray() {
       tray ??= new Tray(nativeImage.createEmpty());
@@ -206,5 +274,6 @@ else
     app.on('second-instance', show);
 
     createWindow();
+    buildMenu();
     buildTray();
   });

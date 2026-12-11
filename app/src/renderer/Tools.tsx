@@ -6,7 +6,7 @@ import { Icon } from './Icons.tsx';
 import { Logo } from './Logos.tsx';
 import { TerminalHost } from './Pane.tsx';
 
-const NAMES: Record<ToolId, string> = { claude: 'Claude Code', codex: 'Codex', agy: 'Antigravity (agy)', git: 'git' };
+const NAMES: Record<ToolId, string> = { claude: 'Claude Code', codex: 'Codex', agy: 'Antigravity', git: 'git' };
 
 export function Tools({ t }: { t: Texts }) {
   const [tools, setTools] = useState<ToolStatus[] | null>(null);

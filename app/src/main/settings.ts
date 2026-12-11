@@ -6,6 +6,7 @@ export const DEFAULTS: Settings = {
   theme: 'dark',
   onboarded: false,
   gateAgy: true,
+  manager: { kind: 'claude', model: '', effort: '', mode: '' },
   models: { claude: '', codex: '', agy: '' },
   claudeMode: '',
   maxAgents: 8,
@@ -20,6 +21,16 @@ export const DEFAULTS: Settings = {
 const text = (v: unknown, fallback: string) => (typeof v === 'string' ? v.trim().slice(0, 500) : fallback);
 const flag = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
 const oneOf = <T>(v: unknown, list: readonly T[], fallback: T) => (list.includes(v as T) ? (v as T) : fallback);
+
+// Bilerek bypassPermissions yok.
+const MODES = ['', 'default', 'acceptEdits', 'auto', 'plan'] as const;
+
+export const hire = (v: any, base: Settings['manager']): Settings['manager'] => ({
+  kind: oneOf(v?.kind, ['claude', 'codex', 'agy'] as const, base.kind),
+  model: text(v?.model, base.model),
+  effort: oneOf(v?.effort, ['', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'], base.effort),
+  mode: oneOf(v?.mode, MODES, base.mode),
+});
 
 const tools = (v: any, base: Settings['models']) => ({
   claude: text(v?.claude, base.claude),
@@ -36,8 +47,8 @@ export function merge(base: Partial<Settings>, change: any): Settings {
     onboarded: flag(change.onboarded, b.onboarded),
     gateAgy: flag(change.gateAgy, b.gateAgy),
     models: tools(change.models, b.models),
-    // Bilerek bypassPermissions yok.
-    claudeMode: oneOf(change.claudeMode, ['', 'default', 'acceptEdits', 'auto', 'plan'] as const, b.claudeMode),
+    manager: hire(change.manager, b.manager),
+    claudeMode: oneOf(change.claudeMode, MODES, b.claudeMode),
     maxAgents: max >= 1 && max <= 32 ? max : b.maxAgents,
     worktrees: flag(change.worktrees, b.worktrees),
     projectRoot: text(change.projectRoot, b.projectRoot),

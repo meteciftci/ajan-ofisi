@@ -19,7 +19,7 @@ function setup(auto = false) {
     room: () => room,
     autoApprove: () => auto,
     ask: (_s, _t, _d, done) => void (answer = done),
-    open: async (project, kind, _task, id) => void sessions.push(session(id, { kind, project, status: 'working', number: 2 })),
+    open: async (project, kind, _task, id, parent) => void sessions.push(session(id, { kind, project, parent, status: 'working', number: 2 })),
     diff: async () => [],
     send: (id) => sessions.find((s) => s.id === id)!.status === 'done',
     changed: () => {},
@@ -36,6 +36,7 @@ test('ajan açmak kullanıcı onayını bekler', async () => {
   allow(true);
   await new Promise((r) => setImmediate(r));
   assert.strictEqual(sessions.length, 2);
+  assert.strictEqual(sessions[1]!.parent, 'lead');
   assert.match(await server.call('list_agents', {}), /w1 {2}Claude #2 {2}working/);
 });
 

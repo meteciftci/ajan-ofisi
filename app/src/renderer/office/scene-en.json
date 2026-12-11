@@ -1,0 +1,43 @@
+{
+  "Yapılacaklar": "To-do", "Henüz liste yok": "No list yet", "Sürüyor": "Doing", "Bekliyor": "Waiting", "Bitti": "Done",
+  "depo yok": "no repo", "değişiklik": "changes", "temiz": "clean", "SKOR": "SCORE",
+  "çalışıyor": "working", "izin bekliyor": "needs approval", "hata": "error", "bitti": "done", "boşta": "idle",
+  "çalışıyor · uzadı": "working · taking long", "çıkıyor": "leaving", "ofisten çıkıyor": "leaving the office", "geliyor": "arriving",
+  "kahveye gidiyor": "going for coffee", "kahve alıyor": "getting coffee", "molaya gidiyor": "going on a break",
+  "kahve molası": "coffee break", "telefonda": "on the phone", "okuyor": "reading", "oyun oynuyor": "gaming", "sıkılıyor": "bored", "uyukluyor": "napping", "tırmalıyor": "scratching",
+
+  "sarman Maine Coon": "ginger Maine Coon", "lacivert ceket, altın taç, geniş yönetici masası": "navy jacket, golden crown, wide executive desk",
+  "kara kedi": "black cat", "yeşil kapüşonlu, kulaklık, kasası yanıp sönen bilgisayar": "green hoodie, headphones, blinking computer case",
+  "beyaz Van kedisi": "white Van cat", "pembe bere, yuvarlak gözlük, çizim tableti": "pink beret, round glasses, drawing tablet",
+  "gri tekir": "grey tabby", "beyaz laboratuvar önlüğü, sarı gözlük, not panosu, böcek kavanozu": "white lab coat, yellow goggles, clipboard, bug jar",
+  "Siyam kedisi": "Siamese cat", "siyah balıkçı yaka, turkuaz vizör, terminal açık dizüstü": "black turtleneck, teal visor, laptop with a terminal",
+  "üç renkli kedi": "calico cat", "pervaneli şapka, turuncu ceket, havada süzülür": "propeller cap, orange jacket, floats in the air",
+  "kahverengi tekir": "brown tabby", "gri kazak": "grey sweater",
+
+  "☕ Mis gibi koktu": "☕ Smells amazing", "☕ Üçüncü fincan, sorun yok": "☕ Third cup, no problem", "😌 Beş dakika mola": "😌 Five minute break",
+  "📱 Bir video daha…": "📱 One more video…", "😹 Kedi videosu!": "😹 Cat video!", "💬 Grup yine coşmuş": "💬 The group chat is wild again",
+  "📖 Tam heyecanlı yeri": "📖 Just the exciting part", "📰 Mama yine zamlanmış": "📰 Cat food got pricier again", "🤓 Temiz kod… yine": "🤓 Clean Code… again",
+  "🎮 Bir el daha!": "🎮 One more round!", "😼 Rekor geliyor": "😼 High score incoming", "🕹️ Lag vardı, saymaz": "🕹️ Lag, doesn't count",
+  "🥱 Sıkıldım…": "🥱 I'm bored…", "👀 İş yok mu?": "👀 No work?", "🎵 Mır mır mır": "🎵 Purr purr purr", "🙄 Saat geçmiyor": "🙄 Time won't pass",
+  "💤 Zzz…": "💤 Zzz…", "😴 Beş dakika daha": "😴 Five more minutes", "🐟 …balık…": "🐟 …fish…",
+  "🐾 Tırmala tırmala": "🐾 Scratch scratch", "💪 Pençe günü": "💪 Claw day",
+  "🤔 Merge çakışması gördün mü?": "🤔 Seen a merge conflict?", "🙈 Görmedim, görmek de istemem": "🙈 No, and I don't want to",
+  "🚀 Cuma günü yayına alalım mı?": "🚀 Shall we deploy on Friday?", "😾 Asla.": "😾 Never.",
+  "⌨️ Tab mı, boşluk mu?": "⌨️ Tabs or spaces?", "🐾 Pati.": "🐾 Paws.",
+  "🤫 Müdür yine çalışıyor": "🤫 The manager is working again", "👂 Sesini kıs, duyar": "👂 Keep it down, they'll hear",
+  "🧪 Testler geçti mi?": "🧪 Did the tests pass?", "😼 Bende geçiyor": "😼 Works on my machine",
+  "🐟 Mama saati kaçta?": "🐟 When is feeding time?", "😋 Her saat mama saati": "😋 Every hour is feeding time",
+  "🎮 Gel, iki kişilik oynayalım": "🎮 Come on, two players", "😼 Kaybedince ağlama": "😼 Don't cry when you lose",
+
+  "Yapılacaklar listesi": "To-do list", "Görev panosu": "Task board", "Git durumu": "Git status",
+  "🙏 İzninizi bekliyorum": "🙏 Waiting for your approval", "😿 Bir şeyler ters gitti…": "😿 Something went wrong…",
+  "😺 Buyrun? İşim bitti, raporum hazır": "😺 Yes? I'm done, my report is ready", "😺 Buyrun, nasıl yardımcı olabilirim?": "😺 Yes, how can I help?",
+  "😺 Buyrun? İstekleriniz müdürden geçiyor": "😺 Yes? Requests go through the manager",
+  "📦 Kutumu topladım, görüşürüz": "📦 Packed my box, see you", "😿 Olmadı…": "😿 It didn't work…", "🫠 Kafam masada": "🫠 Head on the desk",
+  "😅 Uzun sürdü bu": "😅 This is taking long", "💦 Az kaldı… galiba": "💦 Almost there… I think",
+
+  "Sesler açık (kapatmak için tıkla)": "Sounds on (click to mute)", "Sesleri aç": "Turn sounds on",
+  "Kartı kapat": "Close card", "Görünüm": "Look", "Soruyu cevapla": "Answer", "İzin ver": "Allow", "Reddet": "Deny",
+  "Terminale bırak": "Answer in terminal", "Akışı oku": "Read activity", "Terminali aç": "Open terminal",
+  "3D sahne açılamadı (WebGL gerekli).": "Could not open the 3D scene (WebGL required)."
+}

@@ -27,7 +27,7 @@ test('ilk ajan müdür olur, düz terminal ofise girmez', () => {
   const boss = session('a', 2, 'codex');
   const worker = session('b', 3);
   worker.status = 'waiting';
-  const data = officeData('/p', [session('s', 1, 'shell'), boss, worker], [{ id: 'k', session: 'b', tool: 'Bash', detail: 'ls' }], null, 'Müdür');
+  const data = officeData('/p', [session('s', 1, 'shell'), boss, worker], [{ id: 'k', session: 'b', tool: 'Bash', detail: 'ls' }], null, { manager: 'Müdür', subagent: 'alt ajan', openAgent: 'Ajan' }, 'tr');
   assert.deepStrictEqual(data.actors.map((a) => [a.kind, a.name, a.status]), [
     ['lead', 'Müdür', 'idle'],
     ['agent', 'Claude #3', 'waiting'],
@@ -39,6 +39,6 @@ test('alt ajanın izni kendi kedisinin kartında görünür', () => {
   const boss = session('a', 1);
   record(boss, 'SubagentStart', { agent_id: 'h', agent_type: 'Explore' });
   boss.status = 'waiting';
-  const data = officeData('/p', [boss], [{ id: 'k', session: 'a', subagent: 'h', tool: 'Bash', detail: 'ls' }], null, 'Müdür');
+  const data = officeData('/p', [boss], [{ id: 'k', session: 'a', subagent: 'h', tool: 'Bash', detail: 'ls' }], null, { manager: 'Müdür', subagent: 'alt ajan', openAgent: 'Ajan' }, 'tr');
   assert.deepStrictEqual(data.actors.map((a) => [a.status, a.approvals.length]), [['running', 0], ['waiting', 1]]);
 });

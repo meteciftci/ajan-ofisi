@@ -12,7 +12,7 @@ export interface Deps {
   room: (pending: number) => boolean;
   autoApprove: (project: string) => boolean;
   ask: (session: Session, tool: string, detail: string, answer: (allowed: boolean) => void) => void;
-  open: (project: string, kind: WorkerKind, task: string, id: string) => Promise<void>;
+  open: (project: string, kind: WorkerKind, task: string, id: string, parent: string) => Promise<void>;
   diff: (worktree: string) => Promise<FileDiff[] | null>;
   send: (session: string, text: string) => boolean;
   changed: () => void;
@@ -32,7 +32,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'open_agent',
     description:
-      'Start a worker agent on a task. It works in its own git worktree made from the last commit (commit first if it needs your uncommitted work). The user may have to approve it. Returns the worker id.',
+      'Start a worker agent on a task (agy is Antigravity). It works in its own git worktree made from the last commit (commit first if it needs your uncommitted work). The user may have to approve it. Returns the worker id.',
     inputSchema: schema({ kind: { type: 'string', enum: KINDS }, task: text('Complete, self-contained instructions for the worker') }, ['kind', 'task']),
   },
   { name: 'list_agents', description: 'List the other agents of this project with their status.', inputSchema: schema({}) },
@@ -99,7 +99,7 @@ export function createManager(deps: Deps) {
       requests.set(request.id, request);
       const open = () => {
         request.state = 'starting';
-        return deps.open(lead.project, kind, task, request.id).then(
+        return deps.open(lead.project, kind, task, request.id, lead.id).then(
           () => void requests.delete(request.id),
           () => void (request.state = 'failed'),
         );

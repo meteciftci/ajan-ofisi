@@ -86,6 +86,8 @@ export interface Session {
   project: string;
   // Müdür araçları verilmiş ajan.
   lead?: boolean;
+  // Bu ajanı açan Müdür'ün oturumu.
+  parent?: string;
   // Kendi worktree'sinde çalışıyorsa kimliği.
   worktree?: string;
   number: number;
@@ -117,7 +119,22 @@ export interface CustomTool {
 
 type PerAgent = Record<'claude' | 'codex' | 'agy', string>;
 
+// Müdür'ü işe alırken yapılan seçim; sonuncusu hatırlanır.
+export interface Hire {
+  kind: 'claude' | 'codex' | 'agy';
+  model: string;
+  effort: string;
+  mode: '' | 'default' | 'acceptEdits' | 'auto' | 'plan';
+}
+
+export interface ModelOption {
+  id: string;
+  label: string;
+  efforts: string[];
+}
+
 export interface Settings {
+  manager: Hire;
   language: Language;
   theme: 'dark' | 'light' | 'system';
   onboarded: boolean;
@@ -150,6 +167,8 @@ export interface Api {
   removeProject(project: string): Promise<void>;
   // Sınır doluysa ya da proje tanınmıyorsa null.
   startSession(project: string, kind: AgentKind, custom: string, cols: number, rows: number): Promise<string | null>;
+  hire(project: string, choice: Hire, cols: number, rows: number): Promise<string | null>;
+  models(kind: Hire['kind']): Promise<ModelOption[]>;
   checkTools(): Promise<ToolStatus[]>;
   runSetup(tool: ToolId, action: 'install' | 'login', cols: number, rows: number): Promise<string | null>;
   closeSession(id: string): Promise<void>;

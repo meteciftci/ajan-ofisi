@@ -6,7 +6,7 @@ import { Logo } from './Logos.tsx';
 import { Tools } from './Tools.tsx';
 
 const AGENTS = ['claude', 'codex', 'agy'] as const;
-const AGENT_NAMES = { claude: 'Claude Code', codex: 'Codex', agy: 'agy' };
+const AGENT_NAMES = { claude: 'Claude Code', codex: 'Codex', agy: 'Antigravity' };
 
 const AgentLabel = ({ id, suffix }: { id: keyof typeof AGENT_NAMES; suffix?: string }) => (
   <span className="with-logo">
@@ -45,10 +45,43 @@ function Text({ value, save, placeholder, mono }: { value: string; save: (v: str
   );
 }
 
+// Aracın kendi listesinden seçilir. agy'de efor model adının parçası olduğu için her biri ayrı satırdır.
+function ModelSelect({ kind, value, t, save }: { kind: (typeof AGENTS)[number]; value: string; t: Texts; save: (v: string) => void }) {
+  const [list, setList] = useState<{ id: string; label: string }[] | null>(null);
+  useEffect(() => {
+    void window.meow.models(kind).then((models) =>
+      setList(
+        kind === 'agy'
+          ? models.flatMap((m) => (m.efforts.length ? m.efforts.map((e) => ({ id: `${m.id}-${e}`, label: `${m.label} (${e})` })) : [m]))
+          : models,
+      ),
+    );
+  }, [kind]);
+  return (
+    <select className="input model-select" name={`model-${kind}`} value={value} onChange={(e) => save(e.target.value)}>
+      <option value="">{list ? t.toolDefault : t.loading}</option>
+      {value && !list?.some((m) => m.id === value) && <option value={value}>{value}</option>}
+      {list?.map((m) => (
+        <option key={m.id} value={m.id}>
+          {m.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 type Tab = 'agents' | 'tools' | 'notify' | 'look';
 const ICONS: Record<Tab, IconName> = { agents: 'bot', tools: 'wrench', notify: 'bell', look: 'palette' };
 
-export function SettingsDialog({ settings, t, onClose }: { settings: Settings; t: Texts; onClose: () => void }) {
+interface Props {
+  settings: Settings;
+  projects: string[];
+  autoApprove: string[];
+  t: Texts;
+  onClose: () => void;
+}
+
+export function SettingsDialog({ settings, projects, autoApprove, t, onClose }: Props) {
   const [tab, setTab] = useState<Tab>('agents');
   const [name, setName] = useState('');
   const [command, setCommand] = useState('');
@@ -94,11 +127,23 @@ export function SettingsDialog({ settings, t, onClose }: { settings: Settings; t
               <section className="panel">
                 <h3>{t.modelsTitle}</h3>
                 {AGENTS.map((id) => (
-                  <Field key={id} label={<AgentLabel id={id} suffix={t.model} />}>
-                    <Text mono value={settings.models[id]} placeholder={t.toolDefault} save={(v) => set({ models: { ...settings.models, [id]: v } })} />
+                  <Field key={id} label={<AgentLabel id={id} />}>
+                    <ModelSelect kind={id} value={settings.models[id]} t={t} save={(v) => set({ models: { ...settings.models, [id]: v } })} />
                   </Field>
                 ))}
                 <p className="panel-note">{t.modelHint}</p>
+              </section>
+              <section className="panel">
+                <h3>{t.workersTitle}</h3>
+                <Field label={t.worktreeToggle} hint={t.worktreeHint}>
+                  <Switch checked={settings.worktrees} onChange={(v) => set({ worktrees: v })} />
+                </Field>
+                {projects.map((dir) => (
+                  <Field key={dir} label={`${t.askSpawn}: ${dir.split(/[\\/]/).filter(Boolean).at(-1)}`} hint={dir}>
+                    <Switch checked={!autoApprove.includes(dir)} onChange={(v) => window.meow.setAutoApprove(dir, !v)} />
+                  </Field>
+                ))}
+                <p className="panel-note">{t.askSpawnHint}</p>
               </section>
               <section className="panel">
                 <h3>{t.behaviourTitle}</h3>
